@@ -1,120 +1,122 @@
-# Scout Dual-Discovery Architecture
+# Архитектура Scout: два потока поиска возможностей
 
-**Date:** 2026-10-04  
-**Status:** User-approved design; awaiting written-spec review  
-**Scope:** Extend Scout’s source-neutral lead discovery architecture with an AnySite-inspired multi-source planner and two explicitly separate opportunity tracks.
+**Дата:** 2026-10-04
 
-## 1. Goal and product boundary
+**Статус:** дизайн согласован пользователем; письменная спецификация ожидает проверки
 
-Scout should combine two complementary discovery methods:
+**Область:** расширение независимой от источников архитектуры Scout: планировщик множества источников по принципу AnySite и два явно разделённых потока возможностей.
 
-1. **Active demand:** a person or organization has publicly expressed a current need matching a campaign (for example, a request for a website, a leasing inquiry, or a request for a tour).
-2. **Prospective account with a signal:** an organization/persona fits a campaign’s defined customer profile and has a verifiable, timely signal that makes the offer plausibly relevant now.
+## 1. Цель и границы продукта
 
-These are distinct opportunity types, stored, displayed, counted, and evaluated separately. A company match, a decision-maker, or enriched contact data is not by itself a confirmed purchase request and must never inflate the active-demand lead count.
+Scout должен объединить два дополняющих друг друга способа поиска:
 
-The design borrows the public product principle demonstrated by AnySite—describe a task once, orchestrate multiple data sources, combine and enrich their results—without copying proprietary implementation. Scout remains a campaign-specific demand and prospecting system; it does not depend on AnySite or any one provider.
+1. **Активный спрос:** человек или организация публично выразили актуальную потребность, соответствующую кампании (например, ищут разработчика сайта, интересуются лизингом или запрашивают тур).
+2. **Перспективный клиент с сигналом:** организация или целевая персона соответствует заданному профилю клиента, и есть проверяемый свежий сигнал, объясняющий, почему предложение может быть актуально именно сейчас.
 
-## 2. Existing architecture and relationship to prior decisions
+Это разные типы возможностей; они хранятся, отображаются, подсчитываются и оцениваются отдельно. Совпадение компании с профилем, найденное лицо, принимающее решение, или обогащённые контактные данные сами по себе не являются подтверждённой заявкой на покупку и не должны увеличивать счётчик активного спроса.
 
-This is an additive design to `2026-09-16-scout-radar-unification-design.md`, not a replacement for its approved production boundaries. Existing source-neutral adapters, source registry, scheduled polling, per-source cursors, raw-signal provenance, freshness, deduplication, intent classification, and read-only operation remain applicable.
+В дизайн переносится публично описанный принцип AnySite — один раз задать задачу, согласованно опросить множество источников, объединить и обогатить результаты, — но не закрытая реализация продукта. Scout остаётся системой поиска спроса и перспективных клиентов под конкретные кампании и не зависит от AnySite или любого другого единственного поставщика.
 
-The existing Lead Hunter documents describe parts of this target architecture, but their presence is not evidence that a feature or connector is implemented or production-active. Implementation plans must first inspect the current code and production configuration, then mark each component as implemented, partial, or missing.
+## 2. Связь с текущей архитектурой и предыдущими решениями
 
-The source catalog and campaign planner are orchestration components; adapters still own platform-specific access and parsing. Intent/qualification decides whether retrieved evidence represents demand or a prospecting signal. Neither the planner nor a source adapter may label a result a commercial lead by itself.
+Этот дизайн дополняет `2026-09-16-scout-radar-unification-design.md`, а не заменяет утверждённые там производственные границы. Сохраняются применимые решения: независимые от платформы адаптеры и реестр источников, плановый опрос, отдельные курсоры по источникам, сохранение первичных свидетельств, контроль свежести, дедупликация, классификация намерения и работа только на чтение.
 
-## 3. Campaign profile and planning
+Существующие документы Lead Hunter описывают части целевой архитектуры, но наличие документа не доказывает, что функция или коннектор реализованы либо активны в рабочей среде. Перед составлением плана внедрения нужно проверить код и текущую конфигурацию рабочего сервера и пометить каждую часть как реализованную, частичную или отсутствующую.
 
-At campaign setup, Scout converts the saved offer, customer type, geography, language, exclusions, freshness limit, and any budget/size constraints into a versioned campaign profile. It must not infer unspecified products, geographies, customer criteria, or minimum budgets.
+Каталог источников и планировщик кампаний отвечают за оркестрацию; адаптеры — за платформенный доступ и разбор данных; модуль намерения и квалификации — за оценку полученных свидетельств. Ни планировщик, ни адаптер источника сами по себе не вправе объявлять результат коммерческим лидом.
 
-The profile declares which discovery tracks apply:
+## 3. Профиль кампании и план поиска
 
-- Active-demand track: enabled where public customer requests can be found.
-- Prospect-with-signal track: enabled where organization/persona targeting and useful public buying signals are appropriate.
+При настройке кампании Scout превращает сохранённые предложение, тип клиента, географию, язык, исключения, предел свежести и заданные ограничения по бюджету/размеру в версионируемый профиль кампании. Система не должна додумывать отсутствующие продукты, географию, критерии клиента или минимальный бюджет.
 
-The operator can review and adjust the generated plan before activation. Any uncertain or unsupported constraint is surfaced as a gap; Scout does not silently broaden the campaign.
+В профиле указывается, какие потоки поиска применимы:
 
-## 4. Source catalog and planner
+- активный спрос — включается там, где возможно находить публичные запросы покупателей;
+- перспективные клиенты с сигналом — включается там, где уместны поиск организаций/целевых персон и поиск актуальных сигналов покупки.
 
-Each source endpoint has a record for platform/class, URL or endpoint identity, supported data and query capabilities, geography/language coverage, permitted access mode, authentication requirements, freshness characteristics, rate/cost limits, parser/adapter version, campaign relevance, health, cursor, and last actual read metrics.
+Оператор может проверить и скорректировать сформированный план до активации. Неопределённые или неподдерживаемые условия показываются как пробелы; Scout не расширяет кампанию молча.
 
-For a campaign profile, a planner selects a source plan from eligible, permitted endpoints. It can fan out source-specific queries in bounded batches, prioritize healthy/high-yield endpoints, and propose newly discovered endpoints for review. Discovery does not equal activation: an endpoint is counted as connected only after its access mode is approved, adapter is working, and a real read is verified. A successful page load without new-record retrieval is not demand coverage.
+## 4. Каталог источников и планировщик
 
-Provider integrations such as AnySite may be implemented as optional adapters when their endpoint capabilities, terms, freshness, provenance, and cost are verified. The provider abstraction must allow equivalent direct adapters and future providers; provider failure or removal must not corrupt canonical Scout data.
+Для каждого конечного источника хранятся площадка/класс, URL или идентификатор конечной точки, поддерживаемые типы данных и запросов, география/языки, разрешённый режим доступа и требования авторизации, характеристики свежести, лимиты частоты/стоимости, версия адаптера и парсера, релевантность кампаниям, состояние, курсор и метрики последнего фактического чтения.
 
-## 5. Data flow
+Для профиля кампании планировщик выбирает набор из подходящих и разрешённых конечных точек. Он может параллельно запускать специфичные для источников запросы ограниченными пакетами, отдавать приоритет исправным и результативным площадкам и предлагать новые найденные конечные точки на проверку. Обнаружение не означает подключение: источник учитывается как подключённый только после проверки допустимого способа доступа, работы адаптера и фактического чтения. Успешная загрузка страницы без чтения новых записей не считается охватом спроса.
+
+Провайдеры вроде AnySite могут подключаться как необязательные адаптеры, если проверены возможности нужных конечных точек, условия использования, свежесть, происхождение данных и стоимость. Общий интерфейс провайдера должен позволять использовать прямые адаптеры площадок и других поставщиков; отказ или отключение провайдера не должны повреждать канонические данные Scout.
+
+## 5. Поток данных
 
 ```text
-Campaign profile
+Профиль кампании
       ↓
-Source planner → bounded parallel source adapters → per-source checkpoints
+Планировщик источников → ограниченно-параллельные адаптеры → курсоры по источникам
       ↓
-Immutable raw evidence (URL, original publication time, detected time, source)
+Неизменяемые исходные свидетельства (URL, время публикации, обнаружения, источник)
       ↓
-Normalization → policy/access checks → stable identity and cross-source dedupe
+Нормализация → проверка доступа/политик → стабильная идентификация и дедупликация
       ↓
-Track routing
-  ├─ Active demand → intent/need qualification → confirmed-demand candidate
-  └─ Prospect + signal → account/persona fit → signal verification → prospect candidate
+Разделение по потокам
+  ├─ Активный спрос → квалификация потребности → кандидат с подтверждённым спросом
+  └─ Перспективный клиент + сигнал → соответствие профилю → проверка сигнала
       ↓
-Optional, policy-compliant enrichment for qualified prospect candidates
+Необязательное разрешённое обогащение квалифицированных перспективных клиентов
       ↓
-Campaign match → separate opportunity records and metrics → operator review/feedback
+Сопоставление с кампанией → отдельные записи и метрики → проверка оператором/обратная связь
 ```
 
-Every decision retains the source evidence, timestamps, campaign/profile version, source/parser version, rules/model/provider versions, confidence, explanation, and rejection/abstention reason. Reposts and cross-source copies map to one underlying opportunity while retaining all observed provenance.
+Для каждого решения сохраняются исходные свидетельства, временные метки, версии профиля кампании, источника/парсера, правил/модели/провайдера, уверенность, объяснение и причина отклонения или воздержания от вывода. Повторные публикации и копии из разных источников связываются с одной возможностью, при этом происхождение каждой копии сохраняется.
 
-## 6. Qualification, freshness, and enrichment
+## 6. Квалификация, свежесть и обогащение
 
-The active-demand track requires evidence that the author is seeking or evaluating the campaign’s offer. Seller advertisements, provider promotions, vacancies, news, general discussion, and informational questions do not qualify as active demand without supporting evidence.
+Поток активного спроса требует свидетельства, что автор ищет или выбирает предложение, соответствующее кампании. Рекламные публикации продавцов и исполнителей, вакансии, новости, общее обсуждение и информационные вопросы не являются активным спросом без дополнительных подтверждающих данных.
 
-The prospect track requires both a fit to the campaign’s explicit ideal-customer criteria and a separate, source-linked, time-relevant signal. It is shown as a prospect, not as a buyer inquiry. Contact enrichment runs only after this qualification, only through approved public/provider capabilities, and stores provenance and field-level confidence. Scout does not send messages, publish, or contact authors.
+Поток перспективных клиентов требует одновременно соответствия явным критериям целевого клиента и отдельного связанного с источником актуального сигнала. Такой результат показывается как перспективный клиент, а не как входящая заявка покупателя. Контактные данные ищутся только после этой квалификации, только через одобренные публичные/провайдерские возможности; для каждого поля сохраняются происхождение и оценка достоверности. Scout не отправляет сообщения, не публикует и не связывается с авторами.
 
-Freshness is calculated from the original publication time, never last-seen or crawl time. Unknown or unreliable publication dates are marked undated and cannot be represented as fresh. Campaign-specific age limits are enforced before delivery. Time zones are normalized while preserving source timestamps.
+Свежесть рассчитывается по первоначальному времени публикации, а не по последнему обнаружению или обходу. Неизвестная или ненадёжная дата помечается как отсутствующая и не может представляться свежей. Перед выдачей применяется заданный для кампании предел возраста; часовые пояса нормализуются с сохранением времени источника.
 
-## 7. Cost and operational controls
+## 7. Стоимость и эксплуатационные ограничения
 
-- Planner queries and source reads have per-cycle, per-campaign, and provider budget ceilings, rate limits, concurrency limits, deadlines, and bounded retries.
-- Reuse cached/source-cursor state and deterministic cheap filters before optional semantic analysis or enrichment.
-- Expensive model/provider calls are limited to candidates that survive deterministic gates; every call records provider, units/credits, latency, and cost when available.
-- If a cap is reached, stop the affected work safely and report partial coverage and unspent/unknown amounts accurately; do not silently switch to an unapproved paid route.
-- One endpoint’s timeout, auth failure, or schema error is isolated; remaining eligible sources continue. Health status distinguishes discovered, configured, accessible, read, and read-with-new-records.
+- Запросы планировщика и чтение источников ограничиваются бюджетом на цикл, кампанию и провайдера, частотой, параллелизмом, временем выполнения и числом повторов.
+- Повторно используются кэшированные данные и курсоры; до семантического анализа или обогащения применяются дешёвые детерминированные фильтры.
+- Дорогие вызовы модели/провайдера разрешаются только для кандидатов, прошедших первичные фильтры; фиксируются провайдер, единицы/кредиты, задержка и стоимость, если она доступна.
+- При достижении лимита затронутая работа безопасно останавливается; отчёт честно показывает частичный охват и фактические либо неизвестные расходы. Нельзя незаметно переключаться на неутверждённый платный маршрут.
+- Тайм-аут, ошибка авторизации или схемы одного источника изолируются; остальные источники продолжают работу. Состояния отдельно различают обнаружен, настроен, доступен, прочитан и прочитан с новыми записями.
 
-## 8. Reporting and success measures
+## 8. Отчётность и критерии успеха
 
-Creator/operator reporting must show the two tracks separately and provide per-source evidence:
+В отчёте создателя/оператора два потока показываются отдельно, с доказательствами по каждому источнику:
 
-- eligible/configured/healthy/actually-read endpoints by source class;
-- records read, new, previously seen, updated, and unreadable;
-- active-demand candidates, confirmed opportunities, rejections by reason, stale/undated items, and duplicates;
-- prospect candidates, verified signals, profile-fit decisions, and separately qualified enrichment fields;
-- latency, failures, provider/model usage, and observed spend.
+- подходящие, настроенные, исправные и фактически прочитанные конечные точки по классам;
+- прочитанные, новые, ранее встречавшиеся, обновлённые и нечитаемые записи;
+- кандидаты активного спроса, подтверждённые возможности, отклонения по причинам, устаревшие/без даты элементы и дубли;
+- кандидаты в перспективные клиенты, подтверждённые сигналы, решения о соответствии профилю и отдельно квалифицированные поля обогащения;
+- задержки, ошибки, расход провайдеров/моделей и фактически наблюдаемая стоимость.
 
-Source count, endpoint success, model-test count, or prospect/contact count cannot be presented as confirmed demand or as proof of successful coverage. Success is measured by verified real reads, freshness, provenance, qualification precision on reviewed samples, useful coverage by relevant source classes, and cost per qualified opportunity in each track.
+Число источников, успешное открытие конечной точки, число тестов модели или число найденных контактов нельзя показывать как подтверждённый спрос либо доказательство охвата. Успех измеряется проверенными фактическими чтениями, свежестью, происхождением, точностью квалификации на проверенной выборке, полезным охватом релевантных классов источников и стоимостью квалифицированной возможности отдельно для каждого потока.
 
-Feedback labels and eventual outcomes are auditable input for evaluated rules/model revisions. They do not cause silent online model changes. A ruleset/provider change is versioned and regression-tested before rollout.
+Ручные оценки и последующие исходы сделок сохраняются как проверяемая обратная связь для оценки новых правил/версий моделей. Они не меняют работающую модель незаметно. Изменение правил или провайдера версионируется и проходит регрессионную проверку до выкладки.
 
-## 9. Failure handling and acceptance criteria
+## 9. Отказы и критерии приёмки
 
-Before production rollout, tests must cover:
+До выкладки в рабочую среду должны проходить тесты, проверяющие:
 
-1. Active request accepted; provider advertisement, vacancy, general discussion, and article rejected as active demand.
-2. Profile-fit organization with a verifiable timely trigger accepted only as a prospect; fit without a signal rejected/held for review.
-3. Repost and cross-source duplicate counted once with all source provenance preserved.
-4. Old, future-dated, timezone-offset, and unknown-date evidence handled without false freshness.
-5. Source page success with zero new records reported as a read with zero records, not as demand coverage.
-6. Timeout/auth/schema failures isolated; remaining batch continues; retry and spend caps enforced.
-7. Optional provider unavailable without breaking direct adapters or existing Scout data.
-8. No author-contact, message-send, or publication path is reachable from discovery/enrichment workers.
-9. User-facing reports preserve separate active-demand and prospect totals and role-based source visibility.
+1. Реальный запрос клиента принимается; реклама исполнителя, вакансия, общее обсуждение и статья отклоняются как активный спрос.
+2. Организация, соответствующая профилю и имеющая проверяемый свежий триггер, принимается только как перспективный клиент; совпадение без сигнала отклоняется или уходит на проверку.
+3. Повторная и межисточниковая публикации считаются один раз, с сохранением всех ссылок на происхождение.
+4. Старые, будущие, датированные с часовым поясом и недатированные свидетельства обрабатываются без ложной свежести.
+5. Успешное открытие страницы при нуле новых записей отражается как чтение с нулём новых записей, а не как подтверждённый спрос.
+6. Тайм-ауты/ошибки авторизации/схемы изолируются, пакет продолжает работу на оставшихся источниках, лимиты повторов и расходов соблюдаются.
+7. Недоступность необязательного провайдера не ломает прямые адаптеры и существующие данные Scout.
+8. Из фонового процесса поиска/обогащения невозможно отправить автору сообщение, публикацию или иной исходящий контакт.
+9. Пользовательские отчёты сохраняют раздельные итоги активного спроса и перспективных клиентов, а также видимость источников по ролям.
 
-Production activation requires explicit verification of each endpoint’s permitted access, actual reads and timestamps, source health, provider cost boundaries, isolation, and rollback. A running worker, `ACTIVE` label, endpoint count, or test pass alone is insufficient.
+Активация на рабочем сервере требует явной проверки разрешённого доступа к каждой конечной точке, фактических чтений и дат, здоровья источников, лимитов расходов провайдера, изоляции и отката. Запущенный фоновый процесс, метка `ACTIVE`, количество источников или успешный тест сами по себе недостаточны.
 
-## 10. Non-goals
+## 10. За рамками
 
-- Replacing Scout Radar’s approved production architecture or database.
-- Claiming AnySite’s advertised coverage is available to Scout without testing each relevant capability.
-- Treating a large catalog as proof that sources are connected, readable, fresh, or relevant.
-- Automated outbound sequences, direct messages, group joining, or bypassing access controls.
-- Combining prospect records and explicit purchase requests into one “lead” number.
-- Activating new paid providers, changing campaign profiles, or deploying production changes as part of this design-only stage.
+- Замена утверждённой рабочей архитектуры Scout Radar или его базы данных.
+- Предположение, что заявленный охват AnySite доступен Scout без проверки каждой нужной возможности.
+- Считать большой каталог доказательством подключения, читаемости, свежести или релевантности источников.
+- Автоматические исходящие кампании, личные сообщения, вступление в группы или обход ограничений доступа.
+- Объединение записей о потенциальных клиентах и явных заявок о покупке в один показатель «лиды».
+- Подключение новых платных провайдеров, изменение профилей кампаний или выкладка изменений на рабочий сервер в рамках этого этапа, ограниченного дизайном.
