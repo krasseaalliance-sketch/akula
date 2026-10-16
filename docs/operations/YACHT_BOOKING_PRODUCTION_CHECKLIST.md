@@ -10,6 +10,8 @@ Production publication is blocked until every item is explicitly checked:
 - [ ] Owner/admin workspace and permission assignments are verified.
 - [ ] Internal cost is absent from public/captain responses, messages, action links, payment payloads and exports.
 - [ ] Public price is explicitly enabled per yacht; no automatic margin/markup is used.
+- [ ] Prepayment is server-calculated as exactly 30% of the stored public booking price and is shown to the client only after confirmation.
+- [ ] Successful payment callbacks store amount, timestamp, provider event/payment identifier and status; captain responses contain none of these fields.
 - [ ] Real payment provider is selected, signature contract is tested, and card data remains off-site.
 - [ ] Notification retry/expiry worker is observed in staging.
 - [ ] Desktop/mobile browser checks pass.

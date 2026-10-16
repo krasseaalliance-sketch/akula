@@ -38,6 +38,7 @@ class VerifiedPayment:
     amount: Decimal
     currency: str
     status: str
+    provider_payment_id: str | None = None
     paid_at: datetime | None = None
 
 
@@ -68,15 +69,18 @@ def record_verified_payment(db: Session, payment: VerifiedPayment) -> BookingPay
     booking = db.scalar(select(BookingRequest).where(BookingRequest.id == payment.booking_id).with_for_update())
     if booking is None:
         raise ValueError("booking not found")
-    if booking.public_price_amount is None:
+    if booking.prepayment_amount is None:
         raise ValueError("public price is not configured")
-    if booking.public_price_currency != payment.currency or booking.public_price_amount != payment.amount:
+    if booking.prepayment_currency != payment.currency or booking.prepayment_amount != payment.amount:
         raise ValueError("payment amount or currency mismatch")
+    if booking.status not in {"CONFIRMED", "PAYMENT_PENDING"}:
+        raise ValueError("booking is not payable")
     if payment.status not in {"PAID", "FAILED"}:
         raise ValueError("unsupported payment status")
     record = BookingPaymentRecord(
         booking_id=booking.id,
         provider=payment.provider,
+        provider_payment_id=payment.provider_payment_id or payment.provider_event_id,
         provider_event_id=payment.provider_event_id,
         amount=payment.amount,
         currency=payment.currency,
@@ -90,5 +94,6 @@ def record_verified_payment(db: Session, payment: VerifiedPayment) -> BookingPay
     else:
         booking.status = "PAYMENT_FAILED"
         booking.payment_status = "FAILED"
+    booking.payment_intent_id = payment.provider_payment_id or payment.provider_event_id
     db.commit()
     return record

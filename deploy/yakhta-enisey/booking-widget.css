@@ -14,6 +14,7 @@
 .yacht-booking-form input { border: 1px solid #b8c2cc; }
 .yacht-booking-form button { border: 0; background: #146ef5; color: #fff; cursor: pointer; }
 .yacht-booking-form button:disabled { cursor: wait; opacity: .65; }
+.yacht-booking-form button[hidden] { display: none; }
 [data-booking-status] { min-height: 1.4rem; margin: 0; }
 
 @media (max-width: 640px) {

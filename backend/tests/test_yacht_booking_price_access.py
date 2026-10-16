@@ -15,6 +15,7 @@ def test_internal_cost_and_public_price_are_distinct_storage_fields():
     assert "public_price_amount" in Yacht.__table__.c
     assert "price_amount" not in BookingRequest.__table__.c
     assert "public_price_amount" in BookingRequest.__table__.c
+    assert "prepayment_amount" in BookingRequest.__table__.c
 
 
 def test_public_booking_response_has_no_internal_cost_field():
@@ -51,6 +52,7 @@ def test_booking_snapshots_only_explicitly_enabled_public_price():
             ),
         )
         assert booking.public_price_amount is None
+        assert booking.prepayment_amount is None
 
 
 def test_booking_snapshots_enabled_public_price_without_internal_cost():
@@ -84,4 +86,5 @@ def test_booking_snapshots_enabled_public_price_without_internal_cost():
         )
 
         assert booking.public_price_amount == 90000
+        assert booking.prepayment_amount == 27000
         assert not hasattr(booking, "internal_cost_amount")

@@ -29,6 +29,7 @@ def test_payment_endpoint_reports_not_configured_instead_of_fake_success():
             status="CONFIRMED",
             public_price_amount=90000,
             public_price_currency="RUB",
+            prepayment_amount=27000,
         )
         db.add(booking)
         db.commit()

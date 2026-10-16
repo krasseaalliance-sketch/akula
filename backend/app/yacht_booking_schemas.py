@@ -42,8 +42,10 @@ class BookingResponse(BaseModel):
     end_at: datetime
     hold_expires_at: datetime | None = None
     public_price_amount: Decimal | None = None
-    public_price_currency: str
-    payment_status: str
+    public_price_currency: str | None = None
+    prepayment_amount: Decimal | None = None
+    prepayment_currency: str | None = None
+    payment_status: str | None = None
 
 
 class CaptainBookingResponse(BaseModel):
@@ -90,3 +92,20 @@ class AdminBookingResponse(BaseModel):
 class TransferBookingRequest(BaseModel):
     target_yacht_id: str = Field(min_length=1, max_length=36)
     reason: str | None = Field(default=None, max_length=500)
+
+
+class YachtPricingUpdate(BaseModel):
+    internal_cost_amount: Decimal | None = Field(default=None, ge=0)
+    internal_cost_currency: str = Field(default="RUB", min_length=3, max_length=8)
+    public_price_amount: Decimal | None = Field(default=None, ge=0)
+    public_price_currency: str = Field(default="RUB", min_length=3, max_length=8)
+    public_price_enabled: bool = False
+
+
+class YachtPricingResponse(BaseModel):
+    yacht_id: str
+    internal_cost_amount: Decimal | None = None
+    internal_cost_currency: str
+    public_price_amount: Decimal | None = None
+    public_price_currency: str
+    public_price_enabled: bool

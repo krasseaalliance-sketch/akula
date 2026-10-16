@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from sqlalchemy import and_, or_, select
@@ -14,6 +15,15 @@ from .yacht_booking_models import (
     YachtCaptainAssignment,
 )
 from .yacht_booking_schemas import AvailabilityResponse, BookingCreate
+
+
+PREPAYMENT_RATE = Decimal("0.30")
+
+
+def calculate_prepayment(price: Decimal | None) -> Decimal | None:
+    if price is None:
+        return None
+    return (Decimal(price) * PREPAYMENT_RATE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class BookingError(Exception):
@@ -237,6 +247,8 @@ def create_booking_request(
         decision_expires_at=hold_expires_at,
         public_price_amount=(yacht.public_price_amount if yacht.public_price_enabled else None),
         public_price_currency=yacht.public_price_currency,
+        prepayment_amount=(calculate_prepayment(yacht.public_price_amount) if yacht.public_price_enabled else None),
+        prepayment_currency=yacht.public_price_currency,
         payment_status="NOT_CONFIGURED",
     )
     db.add(booking)

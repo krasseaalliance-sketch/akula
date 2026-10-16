@@ -43,14 +43,16 @@ def test_verified_payment_is_idempotent_and_requires_public_amount():
             status="CONFIRMED",
             public_price_amount=Decimal("90000.00"),
             public_price_currency="RUB",
+            prepayment_amount=Decimal("27000.00"),
         )
         db.add(booking)
         db.commit()
         payment = VerifiedPayment(
             provider="sandbox",
+            provider_payment_id="pay-1",
             provider_event_id="evt-1",
             booking_id=booking.id,
-            amount=Decimal("90000.00"),
+            amount=Decimal("27000.00"),
             currency="RUB",
             status="PAID",
             paid_at=datetime(2026, 10, 17, 11),
@@ -59,6 +61,13 @@ def test_verified_payment_is_idempotent_and_requires_public_amount():
         replay = record_verified_payment(db, payment)
         assert first.id == replay.id
         assert first.status == "PAID"
+        assert first.amount == Decimal("27000.00")
+        assert first.paid_at == datetime(2026, 10, 17, 11)
+        assert first.provider_event_id == "evt-1"
+        assert first.provider_payment_id == "pay-1"
+        db.refresh(booking)
+        assert booking.status == "PAID"
+        assert booking.payment_intent_id == "pay-1"
 
         bad_amount = VerifiedPayment(**{**payment.__dict__, "provider_event_id": "evt-2", "amount": Decimal("1.00")})
         with pytest.raises(ValueError, match="amount"):

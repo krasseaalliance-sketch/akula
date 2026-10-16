@@ -95,3 +95,53 @@ def test_owner_admin_endpoint_can_see_internal_cost_but_public_cannot():
     assert response.json()[0]["booking_id"] == booking_id
     assert response.json()[0]["internal_cost_amount"] == "50000.00"
     assert response.json()[0]["public_price_amount"] == "90000.00"
+
+
+def test_owner_can_set_public_price_and_internal_cost_through_protected_endpoint():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(
+        engine,
+        tables=[User.__table__, Workspace.__table__, WorkspaceMember.__table__, Yacht.__table__],
+    )
+    with Session(engine) as setup:
+        owner = User(email="pricing-owner@example.test", name="Owner", password_hash="hash", status="ACTIVE")
+        setup.add(owner)
+        setup.flush()
+        workspace = Workspace(name="Pricing Workspace", slug="pricing-workspace", owner_id=owner.id)
+        setup.add(workspace)
+        setup.flush()
+        setup.add(WorkspaceMember(workspace_id=workspace.id, user_id=owner.id, role="OWNER", status="ACTIVE"))
+        yacht = Yacht(workspace_id=workspace.id, slug="pricing-yacht", name="Pricing Yacht")
+        setup.add(yacht)
+        setup.commit()
+        owner_id, workspace_id, yacht_id = owner.id, workspace.id, yacht.id
+
+    def override_get_db():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[current_user] = lambda: Session(engine).get(User, owner_id)
+    try:
+        response = TestClient(app).patch(
+            f"/api/yacht-booking/admin/yachts/{yacht_id}/pricing?workspace_id={workspace_id}",
+            json={
+                "internal_cost_amount": "50000.00",
+                "internal_cost_currency": "RUB",
+                "public_price_amount": "90000.00",
+                "public_price_currency": "RUB",
+                "public_price_enabled": True,
+            },
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(current_user, None)
+
+    assert response.status_code == 200
+    assert response.json()["internal_cost_amount"] == "50000.00"
+    assert response.json()["public_price_amount"] == "90000.00"
+    assert response.json()["public_price_enabled"] is True

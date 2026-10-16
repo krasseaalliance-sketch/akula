@@ -70,6 +70,7 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
         first = client.post("/api/yacht-booking/public/requests", json=payload)
         with Session(engine) as action_db:
             booking = action_db.get(BookingRequest, first.json()["id"])
+            booking_id = booking.id
             links = issue_captain_action_tokens(
                 action_db,
                 booking,
@@ -77,6 +78,7 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
                 now=datetime(2026, 10, 17, 10),
             )
         action_response = client.get(urlsplit(links["confirm"]).path)
+        confirmed = client.get(f"/api/yacht-booking/public/requests/{booking_id}")
         conflict = client.post(
             "/api/yacht-booking/public/requests",
             json={**payload, "idempotency_key": "api-request-2", "start_at": "2026-10-17T15:00:00"},
@@ -90,7 +92,11 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
     assert "public_price_amount" not in action_response.json()
     assert "payment_status" not in action_response.json()
     assert first.json()["status"] == "PENDING_CAPTAIN"
-    assert first.json()["public_price_amount"] == "90000.00"
+    assert first.json()["public_price_amount"] is None
+    assert first.json()["prepayment_amount"] is None
+    assert confirmed.status_code == 200
+    assert confirmed.json()["public_price_amount"] == "90000.00"
+    assert confirmed.json()["prepayment_amount"] == "27000.00"
     assert "customer_name" not in first.json()
     assert "internal_cost_amount" not in first.json()
     assert conflict.status_code == 409

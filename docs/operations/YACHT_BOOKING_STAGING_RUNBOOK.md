@@ -10,6 +10,7 @@ The yacht site on Regoblak is static at `/var/www/yakhta-enisey`. CORE is a sepa
 2. Seed one workspace, two active yachts, one captain assignment per yacht, and explicit public-price flags. Keep internal cost values synthetic in staging.
 3. Configure a fake notification channel that records messages locally. Do not put a real MAX token in a test fixture.
 4. Run the booking scenarios: free slot, two overlapping requests, captain confirm, captain decline, expired hold, repeated action link, failed notification/retry, transfer conflict, successful transfer, and payment-not-configured response.
+   After confirmation, verify the client receives the public price and a server-calculated 30% prepayment amount; verify a payment callback records amount, timestamp, provider identifier and status.
 5. Verify PostgreSQL exclusion constraint behavior with two concurrent sessions. The repository has a test that runs when `YACHT_BOOKING_TEST_DATABASE_URL` and `YACHT_BOOKING_TEST_YACHT_ID` are provided.
 6. Verify the widget with the actual staging API base, keyboard navigation, 390px mobile viewport and desktop viewport. Confirm no internal cost is present in browser responses.
 7. Render the owner admin list with an owner and an admin account, then verify a manager/operator receives 403 and a client/captain never receives internal-cost fields.

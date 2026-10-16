@@ -22,6 +22,12 @@ test("yacht widget renders safe booking states and contains no internal cost fie
   assert.doesNotMatch(widget, /internal_cost|себестоимость|чистая маржа/i);
 });
 
+test("yacht widget shows prepayment and exposes payment action only after confirmation", () => {
+  assert.match(widget, /prepayment_amount/);
+  assert.match(widget, /data-booking-payment/);
+  assert.match(widget, /\/payment/);
+});
+
 test("yacht widget is mobile-friendly and keyboard-labelled", () => {
   assert.match(widget, /aria-live/);
   assert.match(widget, /label/);
