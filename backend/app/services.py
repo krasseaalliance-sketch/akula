@@ -25,6 +25,7 @@ PERMISSIONS = {
     "core.view",
     "core.manage",
     "core.accept",
+    "yacht.manage",
 }
 
 ROLE_PERMISSIONS: dict[str, set[str]] = {

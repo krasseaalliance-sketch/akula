@@ -1,0 +1,94 @@
+from datetime import datetime
+from urllib.parse import urlsplit
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.db import get_db
+from app.main import app
+from app.models import Base
+from app.yacht_booking_models import (
+    BookingActionToken,
+    BookingEvent,
+    BookingRequest,
+    Captain,
+    Yacht,
+    YachtCaptainAssignment,
+)
+from app.yacht_booking_actions import issue_captain_action_tokens
+
+
+def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(
+        engine,
+        tables=[
+            Yacht.__table__,
+            Captain.__table__,
+            YachtCaptainAssignment.__table__,
+            BookingRequest.__table__,
+            BookingEvent.__table__,
+            BookingActionToken.__table__,
+        ],
+    )
+    with Session(engine) as setup:
+        yacht = Yacht(
+            slug="api-azimut",
+            name="Азимут",
+            internal_cost_amount=50000,
+            public_price_amount=90000,
+            public_price_enabled=True,
+        )
+        captain = Captain(name="Михалыч")
+        setup.add_all([yacht, captain])
+        setup.flush()
+        setup.add(YachtCaptainAssignment(yacht_id=yacht.id, captain_id=captain.id))
+        setup.commit()
+        yacht_id = yacht.id
+
+    def override_get_db():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        client = TestClient(app)
+        payload = {
+            "yacht_id": yacht_id,
+            "customer_name": "Иван",
+            "customer_phone": "+79990000000",
+            "start_at": "2026-10-17T14:00:00",
+            "end_at": "2026-10-17T18:00:00",
+            "idempotency_key": "api-request-1",
+        }
+        first = client.post("/api/yacht-booking/public/requests", json=payload)
+        with Session(engine) as action_db:
+            booking = action_db.get(BookingRequest, first.json()["id"])
+            links = issue_captain_action_tokens(
+                action_db,
+                booking,
+                base_url="https://xn--example.test",
+                now=datetime(2026, 10, 17, 10),
+            )
+        action_response = client.get(urlsplit(links["confirm"]).path)
+        conflict = client.post(
+            "/api/yacht-booking/public/requests",
+            json={**payload, "idempotency_key": "api-request-2", "start_at": "2026-10-17T15:00:00"},
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert first.status_code == 201
+    assert action_response.status_code == 200
+    assert action_response.json()["status"] == "CONFIRMED"
+    assert first.json()["status"] == "PENDING_CAPTAIN"
+    assert first.json()["public_price_amount"] == "90000.00"
+    assert "internal_cost_amount" not in first.json()
+    assert conflict.status_code == 409
+    assert "internal_cost_amount" not in conflict.json()

@@ -29,13 +29,17 @@ def upgrade() -> None:
     op.create_table(
         "yachts",
         sa.Column("id", sa.String(36), primary_key=True),
+        sa.Column("workspace_id", sa.String(36), sa.ForeignKey("workspaces.id"), nullable=True),
         sa.Column("slug", sa.String(160), nullable=False),
         sa.Column("name", sa.String(200), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("capacity", sa.Integer(), nullable=True),
         sa.Column("boarding_location", sa.String(300), nullable=True),
-        sa.Column("base_price", sa.Numeric(12, 2), nullable=True),
-        sa.Column("currency", sa.String(8), nullable=False, server_default="RUB"),
+        sa.Column("internal_cost_amount", sa.Numeric(12, 2), nullable=True),
+        sa.Column("internal_cost_currency", sa.String(8), nullable=False, server_default="RUB"),
+        sa.Column("public_price_amount", sa.Numeric(12, 2), nullable=True),
+        sa.Column("public_price_currency", sa.String(8), nullable=False, server_default="RUB"),
+        sa.Column("public_price_enabled", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("timezone", sa.String(64), nullable=False, server_default="Asia/Krasnoyarsk"),
         sa.Column("status", sa.String(32), nullable=False, server_default="ACTIVE"),
         sa.Column("public_data", sa.JSON(), nullable=True),
@@ -44,6 +48,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("slug", name="uq_yachts_slug"),
     )
     _index("ix_yachts_slug", "yachts", ["slug"])
+    _index("ix_yachts_workspace_id", "yachts", ["workspace_id"])
     _index("ix_yachts_status", "yachts", ["status"])
 
     op.create_table(
@@ -91,8 +96,8 @@ def upgrade() -> None:
         sa.Column("status", sa.String(32), nullable=False, server_default="PENDING_CAPTAIN"),
         sa.Column("hold_expires_at", sa.DateTime(), nullable=True),
         sa.Column("decision_expires_at", sa.DateTime(), nullable=True),
-        sa.Column("price_amount", sa.Numeric(12, 2), nullable=True),
-        sa.Column("price_currency", sa.String(8), nullable=False, server_default="RUB"),
+        sa.Column("public_price_amount", sa.Numeric(12, 2), nullable=True),
+        sa.Column("public_price_currency", sa.String(8), nullable=False, server_default="RUB"),
         sa.Column("payment_status", sa.String(32), nullable=False, server_default="NOT_CONFIGURED"),
         sa.Column("payment_intent_id", sa.String(200), nullable=True),
         sa.Column("confirmed_at", sa.DateTime(), nullable=True),
