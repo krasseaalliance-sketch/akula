@@ -1,6 +1,7 @@
 from alembic import context
 from app.config import get_settings
 from app.models import Base
+from app import yacht_booking_models  # noqa: F401
 from sqlalchemy import engine_from_config, pool
 
 config = context.config
