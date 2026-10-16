@@ -14,6 +14,7 @@ from .yacht_booking_schemas import (
     AvailabilityResponse,
     BookingCreate,
     BookingResponse,
+    CaptainBookingResponse,
     TransferBookingRequest,
 )
 from .yacht_booking_service import (
@@ -25,6 +26,7 @@ from .yacht_booking_service import (
     get_public_availability,
     transfer_confirmed_booking,
 )
+from .yacht_booking_payments import PaymentProviderNotConfigured, UnavailablePaymentProvider
 
 
 router = APIRouter(prefix="/api/yacht-booking", tags=["yacht-booking"])
@@ -82,7 +84,25 @@ def public_get_booking(booking_id: str, db: Session = Depends(get_db)):
     return BookingResponse.model_validate(booking)
 
 
-@router.get("/captain/actions/{raw_token}", response_model=BookingResponse)
+@router.post("/public/requests/{booking_id}/payment")
+def public_create_payment(booking_id: str, db: Session = Depends(get_db)):
+    booking = db.scalar(select(BookingRequest).where(BookingRequest.id == booking_id))
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    if booking.status not in {"CONFIRMED", "PAYMENT_PENDING"}:
+        raise HTTPException(status_code=409, detail="Booking is not payable")
+    try:
+        UnavailablePaymentProvider().create_payment(
+            booking_id=booking.id,
+            amount=booking.public_price_amount,
+            currency=booking.public_price_currency,
+        )
+    except PaymentProviderNotConfigured as exc:
+        raise HTTPException(status_code=503, detail="PAYMENT_NOT_CONFIGURED") from exc
+    raise HTTPException(status_code=503, detail="PAYMENT_NOT_CONFIGURED")
+
+
+@router.get("/captain/actions/{raw_token}", response_model=CaptainBookingResponse)
 def captain_action(raw_token: str, db: Session = Depends(get_db)):
     try:
         booking = consume_captain_action(db, raw_token)

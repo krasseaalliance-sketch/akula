@@ -38,13 +38,24 @@ class BookingResponse(BaseModel):
     request_number: str
     yacht_id: str
     status: str
-    customer_name: str | None = None
     start_at: datetime
     end_at: datetime
     hold_expires_at: datetime | None = None
     public_price_amount: Decimal | None = None
     public_price_currency: str
     payment_status: str
+
+
+class CaptainBookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    request_number: str
+    yacht_id: str
+    status: str
+    start_at: datetime
+    end_at: datetime
+    hold_expires_at: datetime | None = None
 
 
 class AvailabilityResponse(BaseModel):

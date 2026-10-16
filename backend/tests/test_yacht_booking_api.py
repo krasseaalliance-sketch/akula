@@ -87,8 +87,11 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
     assert first.status_code == 201
     assert action_response.status_code == 200
     assert action_response.json()["status"] == "CONFIRMED"
+    assert "public_price_amount" not in action_response.json()
+    assert "payment_status" not in action_response.json()
     assert first.json()["status"] == "PENDING_CAPTAIN"
     assert first.json()["public_price_amount"] == "90000.00"
+    assert "customer_name" not in first.json()
     assert "internal_cost_amount" not in first.json()
     assert conflict.status_code == 409
     assert "internal_cost_amount" not in conflict.json()

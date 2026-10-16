@@ -1,0 +1,23 @@
+.yacht-admin-shell { min-height: 100vh; padding: 2rem; background: #f3f5f7; color: #17212b; }
+.yacht-admin-shell header, .yacht-admin-filters, .yacht-admin-card { max-width: 72rem; margin-inline: auto; }
+.yacht-admin-shell header { margin-bottom: 1.5rem; }
+.yacht-admin-shell h1 { margin: .3rem 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.eyebrow { letter-spacing: .12em; font-size: .75rem; color: #557; }
+.yacht-admin-filters { display: grid; grid-template-columns: 2fr 1fr 2fr auto; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+.yacht-admin-filters label { display: grid; gap: .35rem; font-size: .85rem; }
+.yacht-admin-filters input, .yacht-admin-filters select, .yacht-admin-filters button, .yacht-admin-card button { min-height: 2.6rem; padding: .55rem .7rem; border: 1px solid #b7c2cd; border-radius: .55rem; font: inherit; background: #fff; }
+.yacht-admin-filters button, .yacht-admin-card button { background: #17212b; color: white; cursor: pointer; }
+.yacht-admin-filters button:disabled { opacity: .5; cursor: wait; }
+.yacht-admin-list { display: grid; gap: .8rem; }
+.yacht-admin-card { display: grid; gap: .7rem; padding: 1rem; border: 1px solid #d4dce3; border-radius: .85rem; background: #fff; box-shadow: 0 8px 24px rgba(23, 33, 43, .05); }
+.yacht-admin-card > div { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.yacht-admin-money { border-top: 1px solid #e4e8ec; padding-top: .7rem; font-size: .9rem; }
+.yacht-admin-error { max-width: 72rem; margin: 1rem auto; color: #a11; }
+.yacht-admin-empty { max-width: 72rem; margin: 2rem auto; }
+
+@media (max-width: 720px) {
+  .yacht-admin-shell { padding: 1rem; }
+  .yacht-admin-filters { grid-template-columns: 1fr; }
+  .yacht-admin-card > div { display: grid; gap: .35rem; }
+  .yacht-admin-card button { width: 100%; }
+}

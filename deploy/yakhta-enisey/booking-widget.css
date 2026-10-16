@@ -1,0 +1,22 @@
+[data-yacht-booking] {
+  max-width: 32rem;
+  padding: 1rem;
+  border: 1px solid rgba(30, 45, 60, .16);
+  border-radius: 1rem;
+  background: #fff;
+  color: #1d2935;
+}
+
+.yacht-booking-form { display: grid; gap: .8rem; }
+.yacht-booking-form label { display: grid; gap: .35rem; font-size: .95rem; }
+.yacht-booking-form input,
+.yacht-booking-form button { min-height: 2.8rem; padding: .65rem .75rem; border-radius: .6rem; font: inherit; }
+.yacht-booking-form input { border: 1px solid #b8c2cc; }
+.yacht-booking-form button { border: 0; background: #146ef5; color: #fff; cursor: pointer; }
+.yacht-booking-form button:disabled { cursor: wait; opacity: .65; }
+[data-booking-status] { min-height: 1.4rem; margin: 0; }
+
+@media (max-width: 640px) {
+  [data-yacht-booking] { margin-inline: .5rem; padding: .8rem; }
+  .yacht-booking-form input, .yacht-booking-form button { width: 100%; font-size: 1rem; }
+}
