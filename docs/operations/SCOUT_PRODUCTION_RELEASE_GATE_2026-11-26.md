@@ -333,6 +333,85 @@ Compose file; the source worker references a separate release checkout. The
 temporary runtime overlay `/tmp/rd-deploy.9G8LLe1X/runtime.yml` is missing, so
 no reproducible unified Compose or safe restart order is asserted.
 
+## Follow-up — schema drift classification and release gate (2026-11-26)
+
+This is a local code/documentation review. No production or staging database
+was modified, no migration was run against a server, and no service was
+restarted or deployed.
+
+### Schema drift classification
+
+The previously recorded schema-only comparison reported 153 public tables in
+production and 161 in local staging. The eight staging-only tables are
+`yachts`, `captains`, `yacht_captain_assignments`, `booking_requests`,
+`booking_events`, `booking_notifications`, `booking_payment_records`, and
+`booking_action_tokens`. Migration `0067_yacht_booking` creates these tables;
+the Yacht branch then adds booking columns in `0068_yacht_booking_prepayment`
+and `0069_yacht_booking_payment_id`, and merges into the main revision graph
+at `0073_merge_event_and_yacht_heads`. The backend also registers the Yacht
+router. These are therefore not Scout/Auth tables, but the codebase does
+contain routes that depend on them; the diff alone does not prove whether the
+feature is in production scope or used there.
+
+The migration `0067_yacht_booking` has an early return when `yachts` already
+exists. That guard can leave sibling tables absent if a partially pre-existing
+schema is encountered. It is a concrete migration weakness, but there is no
+evidence here that this was the cause of the production drift. A recorded
+revision `0083` together with absent tables is a schema-history inconsistency
+to investigate, not proof that Alembic stamped the revision without applying
+all migrations.
+
+The three same-name table differences recorded previously are defaults:
+`asmet_vision_jobs` (`status`, `attempts`),
+`telegram_message_records` (`forwarded`, `service_message`), and
+`telegram_sync_batches` (`sync_type`, `status`, counters). In the local
+migration sources, `0066_asmet_vision_jobs` explicitly adopts an existing
+table and returns without reconciling its defaults; `0063_telegram_raw_history_batches`
+adds missing fields/indexes conditionally. The production/staging defaults
+must be checked against actual insert paths before deciding whether any
+default alteration is required.
+
+The prior diff summary also reported 36 staging-only declarations and one
+production-only index (`ix_constructive_bank_bridge_instance_key_hash`). The
+per-declaration inventory is not present in the checked-in evidence, so this
+record does not claim those differences have been individually classified or
+that an 0084 migration would make the schemas identical. No 0084 migration was
+created: adding all Yacht tables would enable/alter a separate product area,
+and reconstructing all 36 declarations without the exact diff would be
+speculative. The test suite still verifies the existing Yacht migration path;
+it does not validate a production-schema reconciliation migration.
+
+### Local checks in this pass
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Frontend tests, including Creator-only access-entry test | `npm test` (`frontend/`) | 58 passed, 0 failed |
+| Backend auth, Pioneer customer flow and Yacht migration regressions | `python -m pytest tests/test_auth_sessions_api.py tests/test_stage4_customer_product.py tests/test_yacht_booking_migration.py -q` (`backend/`) | 17 passed; deprecation warnings only |
+
+The frontend source-level test confirms the access-management entry is
+conditional on `CREATOR`; an authenticated browser run after that final UI
+change was not performed because there is no dedicated QA identity available
+in this pass. No real user session was used. The local auth/API tests do not
+prove the complete browser flow.
+
+### Release and rollback gate
+
+**NO-GO.** Before any release, the owner must decide whether Yacht Booking is
+part of the production release scope, obtain and retain a complete
+per-table/per-column/per-index schema diff, verify the production Alembic
+history against the actual schema, and test any proposed reconciliation on a
+disposable copy of the production schema plus a clean staging schema. The
+missing runtime Compose overlay and split source-worker checkout documented
+in `SCOUT_PRODUCTION_TOPOLOGY_2026-11-26.md` remain independent blockers.
+
+No executable production deploy/rollback command is published here: the
+authoritative runtime overlay and worker release source are unavailable, and
+assembling commands from observed container metadata would be unsafe. The
+release operator must first recover or explicitly replace those sources,
+then validate the exact backup, migration, service restart, smoke-check, and
+rollback procedure against an isolated environment. Production deployment,
+database backup/restore, migrations, and container restarts remain unperformed.
+
 ### Gate decision
 
 **NO-GO for production release.** Local browser login and track filtering now
