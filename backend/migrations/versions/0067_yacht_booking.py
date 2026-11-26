@@ -14,6 +14,7 @@ BOOKING_STATUS_SQL = (
     "'PENDING_CAPTAIN','CONFIRMED','DECLINED','EXPIRED','CANCELLED',"
     "'PAYMENT_PENDING','PAID','PAYMENT_FAILED','TRANSFER_PENDING'"
 )
+BOOKING_OVERLAP_RANGE_EXPRESSION = "tsrange(start_at, end_at, '[)')"
 
 
 def _index(name: str, table: str, columns: list[str]) -> None:
@@ -199,12 +200,12 @@ def upgrade() -> None:
     if bind.dialect.name == "postgresql":
         op.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
         op.execute(
-            """
+            f"""
             ALTER TABLE booking_requests
             ADD CONSTRAINT ex_booking_requests_yacht_time
             EXCLUDE USING gist (
                 yacht_id WITH =,
-                tstzrange(start_at, end_at, '[)') WITH &&
+                {BOOKING_OVERLAP_RANGE_EXPRESSION} WITH &&
             )
             WHERE (status IN ('PENDING_CAPTAIN','CONFIRMED','PAYMENT_PENDING','PAID','TRANSFER_PENDING'))
             """

@@ -48,6 +48,14 @@ def test_booking_statuses_distinguish_active_holds_from_terminal_states():
     }
 
 
+def test_postgres_booking_overlap_uses_timestamp_range_for_naive_columns():
+    migration = runpy.run_path(
+        str(Path(__file__).resolve().parents[1] / "migrations/versions/0067_yacht_booking.py")
+    )
+
+    assert migration["BOOKING_OVERLAP_RANGE_EXPRESSION"] == "tsrange(start_at, end_at, '[)')"
+
+
 def test_yacht_booking_migration_adds_tables_to_a_database_at_0066(tmp_path: Path):
     root = Path(__file__).resolve().parents[2]
     database_url = f"sqlite:///{(tmp_path / 'yacht-booking.sqlite3').as_posix()}"

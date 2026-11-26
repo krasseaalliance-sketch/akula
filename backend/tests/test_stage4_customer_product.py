@@ -9,6 +9,7 @@ from app.customer_product import (
     confirm_payment,
     create_payment,
     expire_entitlements,
+    feed,
     onboard,
     register_pioneer_qa,
     set_payment_state,
@@ -17,8 +18,10 @@ from app.models import (
     Base,
     ProductAuditEvent,
     ProductCampaign,
+    ProductCompany,
     ProductOpportunity,
     ProductOrganization,
+    ProductTeamMember,
     User,
     Workspace,
     WorkspaceMember,
@@ -115,6 +118,83 @@ def test_one_company_one_coherent_task_and_second_company_isolated(db, workspace
     db.commit()
     assert active_entitlement(db, second["id"]) is None
     assert opportunity.campaign_id == first["id"]
+
+
+def test_pioneer_campaign_feed_excludes_prospect_signal_when_active_demand_exists(db):
+    creator = User(email="qa-feed-creator@example.local", name="QA Creator", password_hash=hash_password("secret"))
+    pioneer = User(email="qa-feed-pioneer@example.local", name="QA Pioneer", password_hash=hash_password("secret"))
+    db.add_all([creator, pioneer])
+    db.flush()
+    workspace = Workspace(name="QA Feed", slug="qa-feed", owner_id=creator.id)
+    db.add(workspace)
+    db.flush()
+    organization = ProductOrganization(workspace_id=workspace.id, name=workspace.name)
+    db.add(organization)
+    db.add_all([
+        WorkspaceMember(workspace_id=workspace.id, user_id=creator.id, role="OWNER", status="ACTIVE"),
+        WorkspaceMember(workspace_id=workspace.id, user_id=pioneer.id, role="PIONEER", status="ACTIVE"),
+    ])
+    db.flush()
+    company = ProductCompany(
+        organization_id=organization.id,
+        name="Synthetic QA company",
+        description="Synthetic data for access-control verification",
+        country="Россия",
+        customer_demand="Нужны клиенты на сайт",
+    )
+    db.add(company)
+    db.flush()
+    campaign = ProductCampaign(
+        organization_id=organization.id,
+        company_id=company.id,
+        name="Synthetic QA campaign",
+        commercial_task="Создание сайта",
+        geography="Красноярск",
+        status="ACTIVE",
+        feedback={"trial_ends_at": (datetime.utcnow() + timedelta(days=1)).isoformat()},
+    )
+    db.add(campaign)
+    db.flush()
+    db.add(ProductTeamMember(
+        organization_id=organization.id,
+        company_id=company.id,
+        campaign_id=campaign.id,
+        user_id=pioneer.id,
+        role="PIONEER",
+        status="ACTIVE",
+    ))
+    active_demand = ProductOpportunity(
+        organization_id=organization.id,
+        company_id=company.id,
+        campaign_id=campaign.id,
+        dedupe_key="qa-active-demand",
+        track="ACTIVE_DEMAND",
+        title="Нужен сайт",
+        summary="Покупатель ищет исполнителя",
+        need="Создать сайт",
+        appeared_at=datetime.utcnow(),
+        why_matches="Совпадает с услугой кампании",
+    )
+    prospect_signal = ProductOpportunity(
+        organization_id=organization.id,
+        company_id=company.id,
+        campaign_id=campaign.id,
+        dedupe_key="qa-prospect-signal",
+        track="PROSPECT_SIGNAL",
+        title="Компания наняла маркетолога",
+        summary="Синтетический перспективный сигнал без запроса покупателя",
+        need="Проверить возможную потребность",
+        appeared_at=datetime.utcnow(),
+        why_matches="Синтетический QA-сигнал",
+    )
+    db.add_all([active_demand, prospect_signal])
+    db.commit()
+
+    result = feed(campaign.id, pioneer, db)
+
+    assert len(result["opportunities"]) == 1
+    assert [item["id"] for item in result["opportunities"]] == [active_demand.id]
+    assert prospect_signal.id not in {item["id"] for item in result["opportunities"]}
 
 
 @pytest.mark.parametrize(

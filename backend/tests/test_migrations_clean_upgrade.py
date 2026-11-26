@@ -33,6 +33,13 @@ def _run_alembic(root: Path, backend: Path, database_url: str, *arguments: str) 
     )
 
 
+def test_telegram_engine_migration_registers_future_fk_target_for_fresh_postgres():
+    backend = Path(__file__).resolve().parents[1]
+    migration = runpy.run_path(str(backend / "migrations" / "versions" / "0003_telegram_engine.py"))
+
+    assert "telegram_sync_batches" in migration["NEW_TABLES"]
+
+
 def test_fresh_sqlite_database_upgrades_to_alembic_head(tmp_path: Path):
     root = Path(__file__).resolve().parents[2]
     backend = root / "backend"

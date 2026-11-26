@@ -1,0 +1,196 @@
+# Scout release gate — 2026-11-26
+
+## Decision
+
+**NO-GO for production.** The release path cannot currently be reproduced from
+the active server configuration, and the production database revision is newer
+than the backend image's migration set. Do not deploy, run migrations, or roll
+back until both discrepancies are reconciled by the production owner.
+
+This note is based on read-only inspection. No production files, containers,
+database rows, or user sessions were changed or read beyond health/configuration
+metadata. No production migration or release command was run.
+
+## Local isolated staging evidence
+
+The isolated Compose project is `scout-stage-e-20261126`; its PostgreSQL and
+Redis volumes are separate from existing projects, and service ports bind only
+to loopback. Runtime safety flags were verified in the backend container:
+`APP_MODE=DRY_RUN`, `PUBLICATION_MODE=DRY_RUN`, outbound Hunter disabled, and
+Telegram sending, connecting, discovery, history sync, and live reads disabled.
+
+The worktree started at commit
+`39d1b74b1d34438ec21cb2097b17741d4bfbf8b4`; staging images were built from the
+worktree after local, uncommitted migration and staging-config fixes, so these
+digests are not images of that commit alone:
+
+- Backend: `sha256:9b115181b68174faa4b6ad0a090b626c4e29fe3e461863cc6b506de1939efcba`
+- Frontend: `sha256:2db41b028eda7eb2260f1fc8667c595af1670bce7e9fe3c51180b9d2095dfd87`
+- Staging PostgreSQL reached Alembic head `0083_core_vision_memory`.
+- Local endpoints `/ready`, `/scout/login`, `/scout/cabinet/pioneer01`, and
+  `/scout/customer?scope=pioneer01` returned HTTP 200.
+- Full backend suite: `179 passed, 1 skipped` (`python -m pytest -q`,
+  `backend/`; 452.83 s).
+- Frontend tests: `55 passed`; `npm run typecheck` passed.
+- QA used synthetic `example.test` accounts only. Creator-authenticated QA
+  Pioneer creation returned role `PIONEER` and `telegram_suppressed=true`;
+  Pioneer login succeeded. Creator access and prospect-signal endpoints
+  returned 403 to Pioneer. Its overview showed role `PIONEER`, zero campaigns,
+  and zero opportunity/prospect counts. No stored `PROSPECT_SIGNAL` record was
+  present, so this does not prove row-level filtering with a signal fixture.
+- Browser-based authenticated Pioneer UI was not exercised: the local
+  computer-use kernel could not initialize. Static UI tests and unauthenticated
+  route responses passed; do not report the authenticated UI flow as verified.
+
+### Local migration defects found and corrected for staging
+
+1. Revision `0003_telegram_engine` created `telegram_message_records` before its
+   FK target `telegram_sync_batches` on PostgreSQL. The table was added to the
+   migration's ORM-driven `NEW_TABLES`; a regression test was added.
+2. Revision `0067_yacht_booking` used `tstzrange` for `start_at`/`end_at`, which
+   are timezone-naive columns. PostgreSQL rejected the exclusion constraint
+   because that expression is not immutable. It now uses `tsrange`, with a
+   targeted regression test. Full local PostgreSQL upgrade then reached `0083`.
+3. Staging Compose omitted required `AUTH_PROXY_SECRET` and `OPS_HEALTH_SECRET`
+   settings for `APP_ENV=staging`. The staging service now receives them through
+   required `STAGING_AUTH_PROXY_SECRET` and `STAGING_OPS_HEALTH_SECRET` inputs.
+   Values used for this run were generated ephemerally and are not recorded.
+
+The full backend run emitted 2,513 warnings (primarily existing deprecations).
+Targeted Ruff on the touched migration/test files still reports import-order
+and nested-context findings in unchanged lines; these were not mass-fixed.
+
+## Production facts from read-only inspection
+
+- Nginx routes `/scout/` to `127.0.0.1:3001`.
+- Active Scout frontend container: `constructive-asmet-local-scout-frontend-1`,
+  image `sha256:b76fd58a26e951d18311a4f412c8c354a231dc8e73ccbf1850c89f2a9943506c`.
+- Active backend container image:
+  `sha256:91dd1de400474ade6c8430e09b198c89e150be847452488322c63dd61fca78a5`.
+- Production DB reports Alembic revision `0083_core_vision_memory`, but the
+  active backend image contains migrations only through `0082`. `alembic
+  current` in that image cannot resolve the database's `0083` revision.
+- The active Compose invocation depends on `/tmp/rd-deploy.9G8LLe1X/runtime.yml`,
+  which is absent. The main Compose file is under `/opt/constructive-asmet`;
+  the Scout source worker was observed in the separate release directory
+  `/opt/constructive-asmet/releases/codex-current-20261031-142746`.
+
+These facts mean the currently active stack is mixed and its exact Compose
+configuration cannot be reconstructed from the files present on the host.
+The production database/image mismatch is a hard migration/release blocker.
+
+## Safe release/rollback procedure status
+
+There is **no executable production deploy or rollback command in this note**.
+Existing repository runbooks are explicitly staging-only or target a different
+release. Copying their commands to production would guess at Compose files,
+service dependencies, volumes, migration order, and rollback compatibility.
+
+Before a production runbook can be approved, the production owner must:
+
+1. Restore the exact active Compose files/overlays and runtime release manifest
+   from the deployment source of truth (including the missing overlay), without
+   exposing secrets.
+2. Reconcile the production DB revision with a backend image that contains the
+   corresponding `0083` migration, and verify the complete migration graph on a
+   production-equivalent database backup/clone.
+3. Identify the exact Scout-only image build and dependency boundary so a Scout
+   release cannot unintentionally alter Constructive/Core services.
+4. Record the verified database backup ID/checksum, current and candidate image
+   digests, health checks, traffic cutover, and a tested application rollback
+   that does not assume an unsafe Alembic downgrade.
+5. Run the authorized QA Pioneer flow with a dedicated QA identity and verify
+   the authenticated UI plus Creator-only API separation. This staging run did
+   not complete browser-authenticated QA.
+
+Until then: preserve the running production containers and database state;
+perform no deploy, migration, restart, or rollback.
+
+## Commands and outcomes
+
+All commands below ran in the isolated local worktree/project, not on the
+production host:
+
+| Check | Command/action | Result |
+| --- | --- | --- |
+| Initial candidate image build | `docker compose -p scout-stage-e-20261126 --env-file .env.staging.example -f deploy/staging/docker-compose.staging.yml build backend frontend` | Exit 0 |
+| Backend rebuild after migration fixes | `docker compose -p scout-stage-e-20261126 --env-file .env.staging.example -f deploy/staging/docker-compose.staging.yml build backend` | Exit 0; backend image digest recorded above |
+| Local PostgreSQL schema | Compose backend startup ran `alembic upgrade head`; read `alembic_version` in the project DB | `0083_core_vision_memory` |
+| Backend tests | `python -m pytest -q` from `backend/` | Exit 0; 179 passed, 1 skipped |
+| Frontend UI tests | `npm run test` from `frontend/` | Exit 0; 55 passed |
+| Frontend types | `npm run typecheck` from `frontend/` | Exit 0 |
+| Scout web routes | HTTP GET to local `/scout/login`, `/scout/cabinet/pioneer01`, `/scout/customer?scope=pioneer01` | Each returned 200 |
+| Git whitespace | `git diff --check` | Exit 0 |
+
+The staging Compose project remains isolated from production. The local
+computer-use/browser kernel failed to initialize, so the authenticated visual
+Pioneer flow remains a QA limitation; no credential was saved or disclosed.
+
+## Follow-up verification — 2026-11-26
+
+This section supersedes the earlier statement that the production `0083`
+schema itself was still unknown. It does **not** change the release decision:
+the exact active Compose invocation remains unreproducible, and no production
+change was made.
+
+### Synthetic staging feed-filter check
+
+The isolated staging database contains exactly one synthetic
+`ACTIVE_DEMAND` and one synthetic `PROSPECT_SIGNAL` fixture for this check.
+The new local regression test calls the Pioneer campaign-feed function and
+asserts that only the active-demand opportunity is returned. This proves the
+tested feed-function filtering behavior, not an authenticated browser session
+or an end-to-end HTTP response. The earlier authenticated API check still
+showed the Creator-only access and prospect endpoints return 403 to a Pioneer
+user. No real customer or lead records were queried.
+
+The authenticated browser flow remains unverified. The computer-use helper
+failed before browser startup with `failed to write kernel assets: Системе не
+удается найти указанный путь. (os error 3)`. This does not establish a Chromium
+flags or binary-path problem; neither was changed.
+
+### Production schema and Compose inspection (read-only)
+
+Within the active production backend, a read-only transaction confirmed
+`alembic_version = 0083_core_vision_memory`. The production
+`core_vision_memory` table metadata matches local revision
+`0083_core_vision_memory`: columns `organization_id varchar(36) NOT NULL`,
+`fingerprint varchar(64) NOT NULL`, and `analysis json NOT NULL`; composite
+primary key `(organization_id, fingerprint)`; foreign key from
+`organization_id` to `constructive_organizations.id` with `ON DELETE CASCADE`.
+Only schema metadata and the Alembic revision were inspected, not application
+rows. Therefore the previously reported database-vs-migration-schema mismatch
+is resolved for this table. The active backend image is still older and does
+not contain revision 0083, so it cannot interpret that revision; a candidate
+backend must include the revision before any coordinated release.
+
+Read-only Compose/container metadata showed that the active project references
+the main Compose file, a temporary runtime overlay path
+`/tmp/rd-deploy.9G8LLe1X/runtime.yml` that is now absent, and a release-specific
+Compose file. The Scout source worker is associated with a separate release
+directory. The Scout frontend serves on `127.0.0.1:3001` on the project
+network. Because the temporary overlay is missing and the active services are
+not described by one self-contained checked-in configuration, no production
+override was synthesized. Mount and network metadata were inspected; secret
+values and environment values were not read or recorded.
+
+### Follow-up test
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Pioneer feed excludes prospective signal when active demand exists | `python -m pytest tests/test_stage4_customer_product.py::test_pioneer_campaign_feed_excludes_prospect_signal_when_active_demand_exists -q` | 1 passed |
+| Focused customer-product and migration suite | `python -m pytest tests/test_stage4_customer_product.py tests/test_migrations_clean_upgrade.py tests/test_yacht_booking_migration.py -q` from `backend/` | Exit 0; 27 passed, 470 warnings in 340.71 s |
+
+The focused combined rerun completed successfully after the new regression
+test was added. It covered the customer-product, clean-migration, and yacht
+migration test modules; it is not a fresh full-backend-suite run.
+
+### Gate decision
+
+**NO-GO for production remains.** Locally, one synthetic prospect signal is
+excluded by the tested Pioneer feed function, and the production 0083 table
+schema matches the local migration. Still unresolved: restore the authoritative
+active Compose overlay/runtime manifest; build and verify a backend image
+including revision 0083; run the authenticated Pioneer UI flow with a
+dedicated QA account; and verify production candidate fingerprints. No deploy,
+restart, migration, or outbound action was performed.

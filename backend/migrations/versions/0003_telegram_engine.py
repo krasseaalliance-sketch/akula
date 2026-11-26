@@ -58,7 +58,7 @@ ADDITIONS = {
 
 NEW_TABLES = [
     "telegram_account_profiles", "telegram_authorization_attempts", "telegram_dialogs",
-    "telegram_community_snapshots", "telegram_message_records", "telegram_sync_cursors",
+    "telegram_community_snapshots", "telegram_sync_batches", "telegram_message_records", "telegram_sync_cursors",
     "telegram_account_incidents", "telegram_publication_results", "discovery_profiles",
     "telegram_discovery_runs", "telegram_community_candidates", "telegram_rule_analyses",
     "telegram_import_runs", "telegram_attributions",
