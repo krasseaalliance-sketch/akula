@@ -194,3 +194,74 @@ active Compose overlay/runtime manifest; build and verify a backend image
 including revision 0083; run the authenticated Pioneer UI flow with a
 dedicated QA account; and verify production candidate fingerprints. No deploy,
 restart, migration, or outbound action was performed.
+
+## Follow-up verification — direct Playwright and API check
+
+### Production container inventory; no canonical Compose generated
+
+Using the configured read-only SSH alias, Docker metadata was inspected for
+the seven active services carrying the `constructive-asmet-local` Compose
+project label: frontend, Scout frontend, backend, database, Redis, ASMeT, and
+Scout source worker. They share the `constructive-asmet-local_default` Docker
+network. The Scout frontend publishes only `127.0.0.1:3001 -> 3000`; the host
+Nginx service is active and is not a Docker container in this project. The
+backend, ASMeT, and source worker share the Telegram-session volume. Entrypoint,
+command, mount, port, network, Compose working-directory/config-file labels,
+and environment **names only** were inspected; no environment values were
+printed or saved.
+
+The inventory confirms a split source of truth: six services refer to
+`/opt/constructive-asmet/docker-compose.constructive-local.yml` and the now
+missing `/tmp/rd-deploy.9G8LLe1X/runtime.yml`; the source worker refers to
+`/opt/constructive-asmet/releases/codex-current-20261031-142746/docker-compose.constructive-local.yml`.
+Consequently I did not create `docker-compose.prod.yml` or `.env.prod.example`:
+container runtime metadata does not recover the missing overlay's intent or
+values, and a hand-reconstructed file would be an unverified deployment
+configuration. Production was not modified. `docker compose config` was not
+run against a fabricated production file.
+
+### Local Playwright and authentication-flow result
+
+Playwright 1.51.1 was invoked via `npx` without changing package manifests, and
+its matching Chromium build 1161 was installed in the user-level Playwright
+cache. Direct Chromium screenshot smoke check of
+`http://127.0.0.1:13000/scout/login`, waiting for the username field, exited 0.
+The temporary screenshot was deleted. This proves the browser can render the
+login route, not the authenticated Pioneer flow.
+
+Code/API inspection found the reason a meaningful authenticated UI run cannot
+currently complete: the login form checks only `response.ok` and redirects; it
+does not persist or forward the returned access token. The API client sends
+scope/product headers and same-origin credentials but no bearer token, while
+the backend's protected endpoints require `Authorization: Bearer ...`. The
+frontend attempts `/api/auth/refresh` after 401, but that route is absent from
+the backend OpenAPI paths (the login route is present). Thus the earlier
+statement that Pioneer login succeeded refers to direct API login only; it is
+not proof of a browser-persisted session. No QA credential was used in the
+browser and no production/user session was touched.
+
+### API-level prospect filtering and local cleanup
+
+The regression check now calls the real FastAPI endpoint
+`GET /api/customer/campaigns/{campaign_id}/opportunities` with a synthetic
+Pioneer bearer identity and both synthetic tracks in the same campaign. It
+returns HTTP 200 with only the `ACTIVE_DEMAND` record; the
+`PROSPECT_SIGNAL` ID is absent. This is an in-process API test against a
+SQLite fixture, not a production or staging HTTP request.
+
+The four previously reported Ruff findings in the touched migration/test files
+were corrected (import ordering and two equivalent combined context managers).
+Fresh targeted checks:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Direct browser route smoke | `npx --yes playwright@1.51.1 screenshot --browser chromium --viewport-size='1280,900' --wait-for-selector='input[autocomplete="username"]' --timeout=15000 http://127.0.0.1:13000/scout/login <temp-file>` | Exit 0; username field rendered |
+| API prospect filter and customer/yacht regressions | `python -m pytest tests/test_stage4_customer_product.py tests/test_yacht_booking_migration.py -q` from `backend/` | Exit 0; 16 passed, 439 warnings |
+| Ruff on touched migrations/tests | `python -m ruff check migrations/versions/0003_telegram_engine.py migrations/versions/0067_yacht_booking.py tests/test_migrations_clean_upgrade.py tests/test_stage4_customer_product.py tests/test_yacht_booking_migration.py` from `backend/` | Exit 0; all checks passed |
+
+The remaining production blockers are unchanged: restore the authoritative
+Compose source/overlay, verify a candidate backend image containing migration
+0083, implement and test browser session persistence/refresh, and run the
+authenticated Pioneer UI check using a dedicated QA account. Release status
+remains **NO-GO**; no deploy, migration, container restart, real source read,
+or outbound message was performed.

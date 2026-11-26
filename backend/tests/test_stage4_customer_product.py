@@ -9,11 +9,12 @@ from app.customer_product import (
     confirm_payment,
     create_payment,
     expire_entitlements,
-    feed,
     onboard,
     register_pioneer_qa,
     set_payment_state,
 )
+from app.db import get_db
+from app.main import app
 from app.models import (
     Base,
     ProductAuditEvent,
@@ -26,14 +27,15 @@ from app.models import (
     Workspace,
     WorkspaceMember,
 )
-from app.security import hash_password
+from app.security import create_access_token, hash_password
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 
 @pytest.fixture()
 def db():
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         yield session
@@ -120,7 +122,7 @@ def test_one_company_one_coherent_task_and_second_company_isolated(db, workspace
     assert opportunity.campaign_id == first["id"]
 
 
-def test_pioneer_campaign_feed_excludes_prospect_signal_when_active_demand_exists(db):
+def test_pioneer_campaign_feed_api_excludes_prospect_signal_when_active_demand_exists(db):
     creator = User(email="qa-feed-creator@example.local", name="QA Creator", password_hash=hash_password("secret"))
     pioneer = User(email="qa-feed-pioneer@example.local", name="QA Pioneer", password_hash=hash_password("secret"))
     db.add_all([creator, pioneer])
@@ -190,11 +192,23 @@ def test_pioneer_campaign_feed_excludes_prospect_signal_when_active_demand_exist
     db.add_all([active_demand, prospect_signal])
     db.commit()
 
-    result = feed(campaign.id, pioneer, db)
+    def override_get_db():
+        yield db
 
-    assert len(result["opportunities"]) == 1
-    assert [item["id"] for item in result["opportunities"]] == [active_demand.id]
-    assert prospect_signal.id not in {item["id"] for item in result["opportunities"]}
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        response = TestClient(app).get(
+            f"/api/customer/campaigns/{campaign.id}/opportunities",
+            headers={"Authorization": f"Bearer {create_access_token(pioneer.id)}"},
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert response.status_code == 200
+    opportunities = response.json()["opportunities"]
+    assert len(opportunities) == 1
+    assert [item["id"] for item in opportunities] == [active_demand.id]
+    assert prospect_signal.id not in {item["id"] for item in opportunities}
 
 
 @pytest.mark.parametrize(

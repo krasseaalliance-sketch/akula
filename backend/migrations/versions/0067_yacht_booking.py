@@ -1,7 +1,7 @@
 """Add the yacht booking domain tables and overlap protection."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy import inspect
 
 revision = "0067_yacht_booking"
