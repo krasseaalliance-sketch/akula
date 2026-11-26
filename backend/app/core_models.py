@@ -7,7 +7,17 @@ canonical data of Scout, Constructive, or other products.
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .models import Base, new_id
@@ -274,3 +284,200 @@ class CoreEvent(Base):
     evidence: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     event_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class CoreMemory(Base):
+    """Approved operating context, scoped below the workspace boundary."""
+
+    __tablename__ = "core_memory"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "memory_key", "version", name="uq_core_memory_version"),
+        CheckConstraint("scope_type IN ('BUSINESS', 'PRODUCT', 'PROJECT', 'TASK')", name="ck_core_memory_scope"),
+        CheckConstraint("memory_type IN ('OWNER_PROFILE', 'BUSINESS_CONTEXT', 'PROJECT_CONTEXT', 'SESSION_SUMMARY', 'REFERENCE')", name="ck_core_memory_type"),
+        CheckConstraint("status IN ('ACTIVE', 'ARCHIVED')", name="ck_core_memory_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    memory_key: Mapped[str] = mapped_column(String(120), index=True)
+    scope_type: Mapped[str] = mapped_column(String(20))
+    scope_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    memory_type: Mapped[str] = mapped_column(String(40))
+    title: Mapped[str] = mapped_column(String(240))
+    content: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    source_type: Mapped[str] = mapped_column(String(40), default="CREATOR")
+    source_ref: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("core_memory.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="ACTIVE")
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class CoreDecision(Base):
+    """Decision registry entry; links context without copying product data."""
+
+    __tablename__ = "core_decisions"
+    __table_args__ = (
+        CheckConstraint("status IN ('DRAFT', 'APPROVED', 'REJECTED', 'SUPERSEDED')", name="ck_core_decisions_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    product_id: Mapped[str | None] = mapped_column(ForeignKey("core_products.id"), nullable=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("core_projects.id"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(240))
+    question: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(Text)
+    alternatives: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="DRAFT")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("core_decisions.id"), nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CoreSkill(Base):
+    """Reusable skill contract; only VERIFIED records are executable."""
+
+    __tablename__ = "core_skills"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "skill_key", "version", name="uq_core_skills_version"),
+        CheckConstraint("status IN ('DRAFT', 'VERIFIED', 'DEPRECATED')", name="ck_core_skills_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    skill_key: Mapped[str] = mapped_column(String(120), index=True)
+    name: Mapped[str] = mapped_column(String(240))
+    purpose: Mapped[str] = mapped_column(Text)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    procedure: Mapped[list[str]] = mapped_column(JSON, default=list)
+    prohibitions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    outputs: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    verification_criteria: Mapped[list[str]] = mapped_column(JSON, default=list)
+    source_ref: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("core_skills.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="DRAFT")
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    verified_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CoreClient(Base):
+    """Workspace-scoped customer record owned by Core."""
+
+    __tablename__ = "core_clients"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "client_key", name="uq_core_clients_workspace_key"),
+        CheckConstraint("status IN ('ACTIVE', 'SUSPENDED', 'CLOSED')", name="ck_core_clients_status"),
+        CheckConstraint("payment_status IN ('UNKNOWN', 'PAID', 'PAST_DUE', 'UNPAID')", name="ck_core_clients_payment_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    organization_id: Mapped[str | None] = mapped_column(ForeignKey("constructive_organizations.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_key: Mapped[str] = mapped_column(String(120))
+    display_name: Mapped[str] = mapped_column(String(240))
+    tariff_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    tariff_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tariff_currency: Mapped[str] = mapped_column(String(3), default="RUB")
+    card_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    card_limit_set_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="ACTIVE", index=True)
+    payment_status: Mapped[str] = mapped_column(String(20), default="UNKNOWN", index=True)
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    suspension_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payment_recorded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    payment_recorded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    payment_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CoreClientInstruction(Base):
+    """Append-only, versioned operating instruction for one Core client."""
+
+    __tablename__ = "core_client_instructions"
+    __table_args__ = (
+        UniqueConstraint("client_id", "version", name="uq_core_client_instruction_version"),
+        CheckConstraint("status IN ('DRAFT', 'ACTIVE', 'ARCHIVED')", name="ck_core_client_instructions_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    client_id: Mapped[str] = mapped_column(ForeignKey("core_clients.id", ondelete="CASCADE"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(240))
+    content: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    source_ref: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("core_client_instructions.id"), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="DRAFT", index=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CoreSchedule(Base):
+    """Creator-approved mission schedule; execution is intentionally dry-run only."""
+
+    __tablename__ = "core_schedules"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "schedule_key", name="uq_core_schedules_workspace_key"),
+        CheckConstraint("status IN ('DRAFT', 'APPROVED', 'PAUSED', 'STOPPED')", name="ck_core_schedules_status"),
+        CheckConstraint("mode = 'DRY_RUN'", name="ck_core_schedules_mode"),
+        CheckConstraint("max_attempts BETWEEN 1 AND 5", name="ck_core_schedules_attempts"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    schedule_key: Mapped[str] = mapped_column(String(120))
+    mission_id: Mapped[str] = mapped_column(ForeignKey("core_missions.id"), index=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("core_tasks.id"), index=True)
+    agent_id: Mapped[str] = mapped_column(ForeignKey("core_agents.id"), index=True)
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Krasnoyarsk")
+    cadence_type: Mapped[str] = mapped_column(String(80))
+    cadence_config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    mode: Mapped[str] = mapped_column(String(20), default="DRY_RUN")
+    status: Mapped[str] = mapped_column(String(20), default="DRAFT", index=True)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=1)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CoreScheduleExecution(Base):
+    """One idempotent dry-run attempt and its reviewable draft."""
+
+    __tablename__ = "core_schedule_executions"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "schedule_id", "idempotency_key", name="uq_core_schedule_execution_key"),
+        CheckConstraint("status IN ('RUNNING', 'DRAFTED', 'FAILED', 'SKIPPED', 'STOPPED')", name="ck_core_schedule_executions_status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    schedule_id: Mapped[str] = mapped_column(ForeignKey("core_schedules.id"), index=True)
+    mission_id: Mapped[str] = mapped_column(ForeignKey("core_missions.id"), index=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("core_tasks.id"), index=True)
+    agent_id: Mapped[str] = mapped_column(ForeignKey("core_agents.id"), index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(160))
+    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="RUNNING", index=True)
+    draft: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    error_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

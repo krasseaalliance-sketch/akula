@@ -1,0 +1,28 @@
+FROM node:22-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm install
+
+FROM node:22-alpine AS builder
+WORKDIR /app
+ARG APP_BASE_PATH=
+ARG APP_PRODUCT=constructive
+ARG APP_ASSET_PREFIX=/constructive
+ENV APP_BASE_PATH=$APP_BASE_PATH
+ENV APP_PRODUCT=$APP_PRODUCT
+ENV APP_ASSET_PREFIX=$APP_ASSET_PREFIX
+COPY --from=deps /app/node_modules ./node_modules
+COPY . ./
+RUN npm run build
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/private-downloads ./private-downloads
+RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
+USER app
+EXPOSE 3000
+CMD ["node", "server.js"]

@@ -34,3 +34,13 @@
 .lh-site .lh-process{grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr)}.lh-site .lh-process>.lh-section-intro{min-width:0}.lh-site .lh-process>.lh-section-intro h2{max-width:460px;font-size:clamp(28px,3vw,46px)!important;line-height:1.04!important;overflow-wrap:anywhere}.lh-site .lh-process-list{min-width:0}
 @media(max-width:900px){.lh-site .lh-process{grid-template-columns:1fr}.lh-site .lh-process>.lh-section-intro h2{max-width:700px;font-size:clamp(30px,5vw,52px)!important}}
 @media(max-width:620px){.lh-site .lh-process>.lh-section-intro h2{font-size:clamp(30px,9vw,40px)!important}}
+
+/* Scout identity: the product mark stays visible on every Scout surface. */
+.scout-brand-logo{display:block;flex:0 0 44px;width:44px;height:44px;object-fit:contain;border-radius:50%}
+.auth-screen .scout-brand-logo{width:44px;height:44px}
+.cabinet-shell .scout-brand-logo{width:44px;height:44px}
+@media(max-width:620px){.lh-site .scout-brand-logo,.auth-screen .scout-brand-logo{flex-basis:38px;width:38px;height:38px}.cabinet-shell .scout-brand-logo{flex-basis:40px;width:40px;height:40px}}
+.lh-site .lh-brand .scout-brand-logo{flex-basis:36px;width:36px;height:36px}
+@media(max-width:620px){.lh-site .lh-brand .scout-brand-logo{flex-basis:32px;width:32px;height:32px}}
+.cabinet-shell .customer-brand>span{display:block!important;width:auto!important;height:auto!important;flex:0 0 auto!important;border:0!important;color:inherit!important;font:inherit!important;place-items:initial!important}.cabinet-shell .customer-brand strong,.cabinet-shell .customer-brand small{display:block;white-space:nowrap}.cabinet-shell .customer-brand strong{font-size:15px}.cabinet-shell .customer-brand small{font-size:10px}
+@media(max-width:600px){.cabinet-shell .customer-brand{gap:9px}.cabinet-shell .customer-brand .scout-brand-logo{width:40px;height:40px;flex-basis:40px}.cabinet-shell .customer-brand strong{font-size:14px}.cabinet-shell .customer-brand small{font-size:9px}}

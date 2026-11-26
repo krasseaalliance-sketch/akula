@@ -1,14 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
-
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 from app.db import get_db
 from app.main import app
 from app.models import Base
+from app.yacht_booking_actions import issue_captain_action_tokens
 from app.yacht_booking_models import (
     BookingActionToken,
     BookingEvent,
@@ -17,7 +13,10 @@ from app.yacht_booking_models import (
     Yacht,
     YachtCaptainAssignment,
 )
-from app.yacht_booking_actions import issue_captain_action_tokens
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 
 def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict():
@@ -59,12 +58,14 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
     app.dependency_overrides[get_db] = override_get_db
     try:
         client = TestClient(app)
+        booking_start = datetime.utcnow() + timedelta(days=1)
+        booking_start = booking_start.replace(hour=14, minute=0, second=0, microsecond=0)
         payload = {
             "yacht_id": yacht_id,
             "customer_name": "Иван",
             "customer_phone": "+79990000000",
-            "start_at": "2026-10-17T14:00:00",
-            "end_at": "2026-10-17T18:00:00",
+            "start_at": booking_start.isoformat(),
+            "end_at": booking_start.replace(hour=18).isoformat(),
             "idempotency_key": "api-request-1",
         }
         first = client.post("/api/yacht-booking/public/requests", json=payload)
@@ -75,13 +76,13 @@ def test_public_booking_endpoint_returns_safe_confirmation_and_rejects_conflict(
                 action_db,
                 booking,
                 base_url="https://xn--example.test",
-                now=datetime(2026, 10, 17, 10),
+                now=booking_start.replace(hour=10),
             )
         action_response = client.get(urlsplit(links["confirm"]).path)
         confirmed = client.get(f"/api/yacht-booking/public/requests/{booking_id}")
         conflict = client.post(
             "/api/yacht-booking/public/requests",
-            json={**payload, "idempotency_key": "api-request-2", "start_at": "2026-10-17T15:00:00"},
+            json={**payload, "idempotency_key": "api-request-2", "start_at": booking_start.replace(hour=15).isoformat()},
         )
     finally:
         app.dependency_overrides.pop(get_db, None)

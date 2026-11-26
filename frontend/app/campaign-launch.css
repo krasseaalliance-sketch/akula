@@ -1,0 +1,75 @@
+.cabinet-heading-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.scout-launch-button {
+  min-width: 204px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #8fca00;
+  background: #b8ff00;
+  color: #101510 !important;
+  font: 800 12px/1 "Manrope", sans-serif !important;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #82b600;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.scout-campaign-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin: -4px 0 18px;
+}
+
+.scout-launch-button:hover,
+.scout-launch-button:focus-visible {
+  background: #d2ff4d;
+  color: #101510 !important;
+  box-shadow: 0 3px 0 #82b600;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.scout-launch-button:active {
+  box-shadow: 0 1px 0 #82b600;
+  transform: translateY(1px);
+}
+
+.scout-launch-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+  transform: none;
+}
+
+.scout-status-row-draft {
+  background: #fffdf3;
+  border-color: #ead9a4;
+  color: #4d4a34;
+}
+
+.scout-status-row-draft .cabinet-kicker,
+.scout-status-row-draft .scout-progress b {
+  color: #9a7a20;
+}
+
+.scout-status-row-draft .scout-progress em {
+  width: 0;
+  background: #d5b34c;
+}
+
+@media (max-width: 700px) {
+  .cabinet-heading-actions {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .scout-launch-button {
+    min-width: 0;
+    width: 100%;
+  }
+
+}

@@ -7,5 +7,13 @@ export function appPath(path: string): string {
   return `${APP_BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function constructivePath(path: string): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (process.env.NEXT_PUBLIC_APP_PRODUCT === "core") {
+    return normalized === "/" ? "/constructive" : `/constructive${normalized}`;
+  }
+  return appPath(normalized);
+}
+
 export const scoutPath = appPath;
 export const corePath = () => appPath(CORE_ROUTE);

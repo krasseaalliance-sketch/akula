@@ -2,32 +2,47 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { setAuthScope } from "../api-client";
 import { appPath } from "../paths";
 import ConstructiveLoginPage from "../constructive/login/page";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  if (process.env.NEXT_PUBLIC_APP_PRODUCT === "constructive") return <ConstructiveLoginPage />;
+  return <LeadHunterLogin module="SCOUT" destination="/cabinet" registerPath="/register" />;
+}
+
+export function LeadHunterLogin({ module, destination, registerPath }: { module: "SCOUT" | "OPPORTUNITY"; destination: string; registerPath: string }) {
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  if (process.env.NEXT_PUBLIC_APP_PRODUCT === "constructive") return <ConstructiveLoginPage />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setMessage("Проверяем доступ к Scout…");
+    setMessage(`Проверяем доступ к ${module}…`);
     try {
-      const response = await fetch(appPath("/api/auth/login"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) });
+      setAuthScope("base");
+      const response = await fetch(appPath("/api/auth/login"), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-auth-product": "scout",
+          "x-auth-scope": "base",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ email: login.trim(), password }),
+      });
       if (!response.ok) throw new Error("INVALID_CREDENTIALS");
-      const payload = await response.json() as { access_token: string };
-      window.sessionStorage.setItem("lead-hunter-token", payload.access_token);
-      window.location.assign(appPath("/customer"));
+      window.location.assign(appPath(destination));
     } catch {
-      setMessage("Не удалось войти — проверьте email и пароль");
+      setMessage("Не удалось войти — проверьте логин и пароль");
     } finally {
       setBusy(false);
     }
   }
 
-  return <main className="auth-screen"><div className="auth-shell"><Link className="lh-brand" href={appPath("/")}><span className="lh-brand-mark">LH</span><span><strong>LEADHUNTER</strong><small>SCOUT / WORKSPACE</small></span></Link><div className="auth-grid"><div className="auth-intro"><p className="lh-eyebrow">SCOUT / ЛИЧНЫЙ КАБИНЕТ</p><h1>Рынок видит спрос<br /><em>Scout находит его</em></h1><p>После входа вы увидите только рабочие данные своего аккаунта, возможности и доступные действия</p><div className="auth-product-line"><span className="cabinet-live-dot" /> SCOUT WORKSPACE</div></div><section className="auth-card"><p className="cabinet-kicker">ВОЙТИ В SCOUT</p><h2>Добро пожаловать</h2><form onSubmit={submit}><label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.ru" required /></label><label>Пароль<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Введите пароль" required /></label><button className="cabinet-primary-action" type="submit" disabled={busy}>{busy ? "Проверяем…" : "Открыть кабинет"}</button></form>{message && <p className="auth-message" role="status">{message}</p>}<Link className="auth-back" href={appPath("/")}>← Вернуться к LeadHunter</Link></section></div></div></main>;
+  const isScout = module === "SCOUT";
+  const logo = isScout ? "/brand/scout-blue.png" : "/command-center/opportunity.png";
+  return <main className={`auth-screen ${isScout ? "constructive-login" : "lead-hunter-auth"}`}><div className="auth-shell"><Link className="lh-brand" href={`/lead-hunter/${module.toLowerCase()}`}><img className={isScout ? "constructive-brand-logo" : "scout-brand-logo"} src={appPath(logo)} alt={module} width={64} height={64} /><span><strong>{module}</strong><small>РАБОЧЕЕ ПРОСТРАНСТВО</small></span></Link><div className="auth-grid"><div className="auth-intro">{isScout && <img className="constructive-auth-logo" src={appPath(logo)} alt="" />}<p className="lh-eyebrow">{module} / ЛИЧНЫЙ КАБИНЕТ</p><h1>{isScout ? <>Вход в<br /><em>Scout</em></> : <>Запросы рынка<br /><em>Opportunity находит точки роста</em></>}</h1><p>{isScout ? "Откройте кабинет, чтобы продолжить работу со своими направлениями и контактами." : "Войдите, чтобы открыть рабочее пространство Opportunity и продолжить работу со своим направлением."}</p><div className="auth-product-line"><span className="cabinet-live-dot" /> {module} WORKSPACE</div></div><section className="auth-card"><p className="cabinet-kicker">ВОЙТИ В {module}</p><h2>Добро пожаловать</h2><form onSubmit={submit}><label>Логин<input type="text" value={login} onChange={(event) => setLogin(event.target.value)} placeholder="Введите логин" autoComplete="username" required /></label><label>Пароль<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Введите пароль" autoComplete="current-password" required /></label><button className="cabinet-primary-action" type="submit" disabled={busy}>{busy ? "Проверяем…" : `Открыть кабинет ${module}`}</button></form>{message && <p className="auth-message" role="status">{message}</p>}<div className="constructive-auth-links"><Link href={registerPath}>Регистрация</Link><Link href="/forgot-password">Забыли пароль?</Link></div><Link className="auth-back" href={`/lead-hunter/${module.toLowerCase()}`}>← Вернуться к {module}</Link></section></div></div></main>;
 }

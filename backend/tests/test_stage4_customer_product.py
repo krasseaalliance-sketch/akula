@@ -1,18 +1,46 @@
 from datetime import datetime, timedelta
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-
-from app.customer_product import PricingPolicyV1, active_entitlement, onboard, confirm_model, create_payment, confirm_payment, expire_entitlements, set_payment_state
-from app.models import Base, ProductCampaign, ProductOpportunity, User, Workspace, WorkspaceMember
+from app.customer_product import (
+    PioneerQAIn,
+    PricingPolicyV1,
+    active_entitlement,
+    confirm_model,
+    confirm_payment,
+    create_payment,
+    expire_entitlements,
+    onboard,
+    register_pioneer_qa,
+    set_payment_state,
+)
+from app.models import (
+    Base,
+    ProductAuditEvent,
+    ProductCampaign,
+    ProductOpportunity,
+    ProductOrganization,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
 from app.security import hash_password
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
 
 
 @pytest.fixture()
 def db():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        yield session
+
+
+@pytest.fixture()
+def qa_db():
+    engine = create_engine("sqlite:///:memory:")
+    table_names = ("users", "workspaces", "workspace_members", "product_organizations", "product_team_members", "product_audit_events")
+    Base.metadata.create_all(engine, tables=[Base.metadata.tables[name] for name in table_names])
     with Session(engine) as session:
         yield session
 
@@ -107,3 +135,41 @@ def test_five_businesses_use_the_same_generic_customer_flow(db, workspace_user, 
     confirmed = confirm_payment(db, user, payment["payment_id"])
     assert confirmed["state"] == "CONFIRMED"
     assert active_entitlement(db, result["id"]) is not None
+
+
+def test_creator_can_create_silent_qa_pioneer_without_telegram(qa_db, monkeypatch):
+    from app import customer_product
+
+    creator = User(email="qa-creator@example.local", name="QA Creator", password_hash=hash_password("secret"))
+    qa_db.add(creator)
+    qa_db.flush()
+    workspace = Workspace(name="QA", slug="qa", owner_id=creator.id)
+    qa_db.add(workspace)
+    qa_db.flush()
+    qa_db.add(ProductOrganization(workspace_id=workspace.id, name="QA"))
+    qa_db.add(WorkspaceMember(workspace_id=workspace.id, user_id=creator.id, role="OWNER", status="ACTIVE"))
+    qa_db.commit()
+    monkeypatch.setattr(customer_product, "_send_pioneer_welcome", lambda *_args: (_ for _ in ()).throw(AssertionError("Telegram must not be called")))
+    result = register_pioneer_qa(qa_db, creator, PioneerQAIn(login="qa-pioneer@example.local", name="QA Pioneer", password="qa-only-password"))
+
+    assert result["role"] == "PIONEER"
+    user = qa_db.get(User, result["user_id"])
+    assert user is not None
+    assert user.telegram_recipient is None
+    membership = qa_db.scalar(select(WorkspaceMember).where(WorkspaceMember.workspace_id == workspace.id, WorkspaceMember.user_id == user.id))
+    assert membership is not None and membership.role == "PIONEER" and membership.status == "ACTIVE"
+    audit = qa_db.scalar(select(ProductAuditEvent).where(ProductAuditEvent.actor_id == creator.id, ProductAuditEvent.entity_id == user.id))
+    assert audit is not None and audit.action == "pioneer.qa_registered"
+
+
+def test_non_creator_cannot_create_silent_qa_pioneer(qa_db):
+    from app.customer_product import PioneerQAIn, register_pioneer_qa
+    from fastapi import HTTPException
+
+    outsider = User(email="outsider@example.local", name="Outsider", password_hash=hash_password("secret"))
+    qa_db.add(outsider)
+    qa_db.commit()
+
+    with pytest.raises(HTTPException) as error:
+        register_pioneer_qa(qa_db, outsider, PioneerQAIn(login="qa-pioneer@example.local", name="QA Pioneer", password="qa-only-password"))
+    assert error.value.status_code == 403

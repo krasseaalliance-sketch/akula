@@ -1,18 +1,17 @@
 from __future__ import annotations
 
-import httpx
 import json
 from types import SimpleNamespace
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
-
+import httpx
 from app.db import get_db
 from app.main import app
 from app.models import AuditEvent, Base, ConstructiveCabinet, ConstructiveOrganization, User
 from app.security import create_access_token, hash_password
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 
 def test_max_client_validates_bot_and_sends_idempotent_chat_message() -> None:
@@ -60,7 +59,14 @@ def test_max_client_registers_https_webhook_with_secret_and_message_events() -> 
         assert request.url.path == "/subscriptions"
         assert json.loads(request.content) == {
             "url": "https://human-interface.ru/api/constructive/asmet/max/webhook",
-            "update_types": ["message_created", "message_edited", "bot_started"],
+            "update_types": [
+                "message_created",
+                "message_edited",
+                "bot_started",
+                "bot_added",
+                "bot_removed",
+                "bot_admin_permissions_changed",
+            ],
             "secret": "max-webhook-secret",
         }
         return httpx.Response(200, json={"success": True})
