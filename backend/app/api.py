@@ -2,12 +2,18 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .auth_sessions import (
+    get_active_session,
+    issue_tokens,
+    revoke_auth_session,
+    rotate_refresh_token,
+)
 from .config import get_settings
 from .db import get_db
 from .human_writing.engine import HumanWritingEngine
@@ -66,6 +72,7 @@ from .schemas import (
     PublicationIn,
     PublicationResponse,
     QueueJobResponse,
+    RefreshRequest,
     ReplyRequest,
     SafetyStateResponse,
     TokenResponse,
@@ -74,7 +81,7 @@ from .schemas import (
     WorkspacePatch,
     WorkspaceResponse,
 )
-from .security import create_access_token, decode_access_token, verify_password
+from .security import decode_access_claims, verify_password
 from .services import (
     ROLE_PERMISSIONS,
     accessible_workspace_ids,
@@ -99,10 +106,15 @@ def current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: Session = Depends(get_db),
 ) -> User:
-    user_id = decode_access_token(credentials.credentials) if credentials else None
-    user = db.get(User, user_id) if user_id else None
+    claims = decode_access_claims(credentials.credentials) if credentials else None
+    user_id = claims.get("sub") if claims else None
+    user = db.get(User, str(user_id)) if user_id else None
     if user is None or user.status != "ACTIVE":
         raise HTTPException(status_code=401, detail="Authentication required")
+    session_id = claims.get("sid") if claims else None
+    product = claims.get("product") if claims else None
+    if session_id and (not product or get_active_session(db, session_id=str(session_id), user_id=user.id, product=str(product)) is None):
+        raise HTTPException(status_code=401, detail="Authentication session expired")
     return user
 
 
@@ -174,19 +186,48 @@ def related_workspace_for_brand(db: Session, user: User, brand_id: str) -> tuple
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    product = request.headers.get("x-auth-product", "scout").strip().lower()
+    if product not in {"scout", "constructive"}:
+        raise HTTPException(status_code=422, detail="Unsupported authentication product")
     user.last_login_at = datetime.utcnow()
+    pair = issue_tokens(db, user_id=user.id, product=product)
     db.commit()
     return TokenResponse(
-        access_token=create_access_token(user.id), user=UserResponse.model_validate(user)
+        access_token=pair.access_token,
+        refresh_token=pair.refresh_token,
+        user=UserResponse.model_validate(user),
     )
 
 
+@router.post("/auth/refresh")
+def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get_db)):
+    product = request.headers.get("x-auth-product", "scout").strip().lower()
+    if product not in {"scout", "constructive"}:
+        raise HTTPException(status_code=422, detail="Unsupported authentication product")
+    try:
+        pair = rotate_refresh_token(db, payload.refresh_token, expected_product=product)
+        db.commit()
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=401, detail="Refresh session expired") from exc
+    return {"access_token": pair.access_token, "refresh_token": pair.refresh_token, "token_type": "bearer"}
+
+
 @router.post("/auth/logout")
-def logout(_: User = Depends(current_user)):
+def logout(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+    _: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    claims = decode_access_claims(credentials.credentials) if credentials else None
+    session_id = claims.get("sid") if claims else None
+    if session_id:
+        revoke_auth_session(db, str(session_id))
+        db.commit()
     return {"ok": True}
 
 

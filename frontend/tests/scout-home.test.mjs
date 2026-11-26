@@ -20,6 +20,7 @@ const pioneerRegisterForm = readFileSync(join(frontendRoot, "app", "cabinet", "p
 const creatorAccess = readFileSync(join(frontendRoot, "app", "cabinet", "access", "page.tsx"), "utf8");
 const sourceRegistryPanel = readFileSync(join(frontendRoot, "app", "customer", "source-registry-panel.tsx"), "utf8");
 const apiClient = readFileSync(join(frontendRoot, "app", "api-client.ts"), "utf8");
+const apiProxy = readFileSync(join(frontendRoot, "app", "api", "[...path]", "route.ts"), "utf8");
 const scoutDockerfile = readFileSync(join(frontendRoot, "Dockerfile"), "utf8");
 const landingStyles = readFileSync(join(frontendRoot, "app", "landing.css"), "utf8");
 const dashboardStyles = readFileSync(join(frontendRoot, "app", "customer-dashboard.css"), "utf8");
@@ -62,7 +63,8 @@ test("Scout cabinet has a development-only visual preview", () => {
 
 test("Scout public surface uses the cabinet route", () => {
   assert.match(scoutLogin, /<LeadHunterLogin module="SCOUT" destination="\/cabinet" registerPath="\/register"\s*\/>/);
-  assert.match(scoutLogin, /window\.location\.assign\(appPath\(destination\)\)/);
+  assert.match(scoutLogin, /scope\.startsWith\("pioneer"\)/);
+  assert.match(scoutLogin, /window\.location\.assign\(appPath\(/);
   assert.match(scoutCabinet, /href=\{appPath\(homePath\)\}/);
   assert.doesNotMatch(scoutLogin, /appPath\("\/customer"\)/);
   assert.doesNotMatch(scoutCabinet, /href=\{appPath\("\/customer"\)\}/);
@@ -246,6 +248,23 @@ test("Scout refreshes its HttpOnly BFF session before redirecting to login", () 
   assert.doesNotMatch(scoutLogin + scoutRegister, /refresh_token|access_token/);
 });
 
+test("Scout BFF stores auth tokens in scoped HttpOnly cookies, not browser storage", () => {
+  assert.match(apiProxy, /httpOnly/);
+  assert.match(apiProxy, /cookieOptions\(request,[^)]*true\)/);
+  assert.match(apiProxy, /refresh_token/);
+  assert.match(apiProxy, /csrf/);
+  assert.match(apiProxy, /authorization.*Bearer/i);
+  assert.match(apiProxy, /access_token/);
+  assert.match(apiProxy, /response\.cookies\.set/);
+  assert.doesNotMatch(apiProxy, /localStorage|sessionStorage/);
+});
+
+test("Pioneer login preserves the requested slot through redirect", () => {
+  assert.match(scoutLogin, /get\("scope"\)/);
+  assert.match(scoutLogin, /setAuthScope\(scope\)/);
+  assert.match(scoutLogin, /`\/cabinet\/\$\{scope\}`/);
+});
+
 test("Scout Pioneer 01 has a dedicated login-free registration route", () => {
   assert.match(pioneerRegister, /PioneerRegisterForm slot="pioneer01"/);
   assert.match(pioneerRegisterForm, /\/customer\/pioneer01\/register/);
@@ -263,6 +282,10 @@ test("Pioneer sees only requests and receives the delayed three-day terms", () =
   assert.match(scoutCabinet, /12 500 ₽/);
   assert.match(scoutCabinet, /overview\.role === "CREATOR" && <ScoutSourceRegistryPanel/);
   assert.match(scoutCabinet, /overview\.role === "CREATOR" && \(overview\.new_prospects_with_signal/);
+});
+
+test("Pioneer does not see the Creator-only access-management entry", () => {
+  assert.match(scoutCabinet, /overview\.role === "CREATOR" && \(\s*<button[\s\S]*?router\.push\("\/cabinet\/access"\)/);
 });
 
 test("Pioneer cabinets isolate authentication by slot", () => {

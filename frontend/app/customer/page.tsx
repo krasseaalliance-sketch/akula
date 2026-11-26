@@ -694,12 +694,14 @@ export default function CustomerPage({ loginPath = "/login", homePath = "/", ini
           >
             <span>03</span>Кампания
           </button>
-          <button
-            type="button"
-            onClick={() => router.push("/cabinet/access")}
-          >
-            <span>04</span>Пользователи
-          </button>
+          {overview.role === "CREATOR" && (
+            <button
+              type="button"
+              onClick={() => router.push("/cabinet/access")}
+            >
+              <span>04</span>Пользователи
+            </button>
+          )}
           <button
             type="button"
             className={activeSection === "payment" ? "active" : ""}

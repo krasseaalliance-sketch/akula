@@ -265,3 +265,81 @@ Compose source/overlay, verify a candidate backend image containing migration
 authenticated Pioneer UI check using a dedicated QA account. Release status
 remains **NO-GO**; no deploy, migration, container restart, real source read,
 or outbound message was performed.
+
+## Follow-up — browser session, full schema comparison, and observed topology
+
+This section supersedes the earlier statement that browser-session persistence
+was unimplemented. The verification used the isolated local `scout-stage-e-20261126`
+stack and synthetic-only account/campaign/opportunity fixtures; production was
+not changed.
+
+### Authentication and Pioneer UI
+
+The browser form now posts through the Scout BFF. The BFF keeps access and
+refresh tokens in product/slot-scoped HttpOnly cookies, exposes only the CSRF
+cookie to browser JavaScript, forwards the access cookie as a Bearer header,
+rotates refresh tokens through `/api/auth/refresh`, and clears the session on
+logout. Backend login/refresh/logout now issue and validate revocable sessions.
+
+Direct Playwright against local frontend `127.0.0.1:13001` and local staging
+backend `127.0.0.1:18000` confirmed the form login returned 200, set
+`scout_pioneer01_session` and `scout_pioneer01_refresh` as HttpOnly cookies,
+and loaded the Pioneer cabinet. The authenticated API returned role `PIONEER`;
+the opportunity feed contained one synthetic `ACTIVE_DEMAND` and no
+`PROSPECT_SIGNAL`; the active-demand card rendered in the UI. During this
+browser run, a Creator-only “Пользователи” access-management link was visible.
+It is now rendered only for `CREATOR`, with a regression test. The final
+conditional change passed UI tests/typecheck, but the browser flow was not
+re-run after that last presentation-only change. Creator API controls remain
+server-protected.
+
+No real account, production session, source cycle, or outbound action was used.
+The synthetic Pioneer, owner, workspace, campaign, and opportunities were
+removed from the isolated staging database after the test. The local staging
+backend container was temporarily restarted with the candidate `api.py` and
+`schemas.py` so the BFF could exercise the new session contract; no production
+container was restarted.
+
+### Verification results
+
+| Check | Command / method | Result |
+| --- | --- | --- |
+| Frontend Scout/Pioneer UI regression | `node --test tests/scout-home.test.mjs` from `frontend/` | 46 passed, 0 failed |
+| Frontend types | `npm run typecheck` from `frontend/` | exit 0 |
+| Frontend optimized build | `npm run build` from `frontend/` | Exit 0; Next.js 15.5.29 generated 24 routes. Existing `<img>` and hook-dependency warnings remain; no build error |
+| Backend auth + customer/Pioneer regressions | `python -m pytest tests/test_auth_sessions_api.py tests/test_stage4_customer_product.py -q` from `backend/` | 13 passed |
+| Backend Ruff | `python -m ruff check app/api.py app/schemas.py tests/test_auth_sessions_api.py` from `backend/` | all checks passed |
+| Production schema | `pg_dump --schema-only --no-owner --no-privileges --no-comments`, with `PGOPTIONS=default_transaction_read_only` on production | Completed read-only; inventory differs from local staging |
+
+### Production vs local staging schema
+
+The production database has 153 public tables; the isolated staging database
+has 161. Eight booking/yacht tables exist only in staging; no production-only
+table was found. Three same-name tables differ in column/default definitions:
+`asmet_vision_jobs`, `telegram_message_records`, and `telegram_sync_batches`.
+The extracted index/constraint/other declaration comparison found 36
+staging-only declarations and one production-only declaration (an index on
+`constructive_bank_bridge_instances`). Staging also declares `btree_gist`.
+The schema-only dumps therefore do **not** match. This is a verified blocker,
+not evidence that either schema is safe to migrate over; production migrations
+were not run.
+
+### Runtime topology
+
+The seven observed containers, image digests, ports, mounts, Compose source
+labels, and declared health dependencies are recorded in
+`SCOUT_PRODUCTION_TOPOLOGY_2026-11-26.md`. Six services reference the main
+Compose file; the source worker references a separate release checkout. The
+temporary runtime overlay `/tmp/rd-deploy.9G8LLe1X/runtime.yml` is missing, so
+no reproducible unified Compose or safe restart order is asserted.
+
+### Gate decision
+
+**NO-GO for production release.** Local browser login and track filtering now
+have direct evidence, but the final Creator-nav hiding change has only static
+UI-test/typecheck coverage. Production still serves the old Scout frontend
+digest `sha256:b76fd58a26e951d18311a4f412c8c354a231dc8e73ccbf1850c89f2a9943506c`;
+no production Pioneer fingerprints or authorized Pioneer flow were checked.
+The staging/production schema mismatch and unavailable runtime overlay are
+independent release blockers. No production deploy, service restart, migration,
+or data write occurred.

@@ -65,7 +65,7 @@ export default function PioneerRegisterForm({ slot }: { slot: PioneerSlot }) {
               <button className="cabinet-primary-action" type="submit" disabled={busy}>{busy ? "Создаём…" : "Зарегистрировать Пионера"}</button>
             </form>
             {message && <p className="auth-message" role="status">{message}</p>}
-            <div className="constructive-auth-links"><Link href={appPath("/login")}>Войти</Link><Link href={appPath("/forgot-password")}>Забыли пароль?</Link></div>
+            <div className="constructive-auth-links"><Link href={appPath(`/login?scope=${slot}`)}>Войти</Link><Link href={appPath("/forgot-password")}>Забыли пароль?</Link></div>
             <p className="pioneer-terms">После окончания первого цикла сканирования начинаются 3 бесплатных дня. Затем можно оплатить 12 500 ₽ за настройку и 14 дней работы или закрыть кабинет, если Scout не подошёл</p>
           </section>
         </div>

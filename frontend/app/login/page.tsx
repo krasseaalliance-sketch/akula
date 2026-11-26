@@ -22,19 +22,23 @@ export function LeadHunterLogin({ module, destination, registerPath }: { module:
     setBusy(true);
     setMessage(`Проверяем доступ к ${module}…`);
     try {
-      setAuthScope("base");
+      const requestedScope = new URLSearchParams(window.location.search).get("scope") ?? "base";
+      const scope = module === "SCOUT" && /^pioneer0[1-4]$/.test(requestedScope)
+        ? requestedScope
+        : "base";
+      setAuthScope(scope);
       const response = await fetch(appPath("/api/auth/login"), {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-auth-product": "scout",
-          "x-auth-scope": "base",
+          "x-auth-scope": scope,
         },
         credentials: "same-origin",
         body: JSON.stringify({ email: login.trim(), password }),
       });
       if (!response.ok) throw new Error("INVALID_CREDENTIALS");
-      window.location.assign(appPath(destination));
+      window.location.assign(appPath(scope.startsWith("pioneer") ? `/cabinet/${scope}` : destination));
     } catch {
       setMessage("Не удалось войти — проверьте логин и пароль");
     } finally {
