@@ -629,7 +629,7 @@ export default function CustomerPage({ loginPath = "/login", homePath = "/", ini
         <a href={appPath(homePath)} className="cabinet-brand">
           <Image
             className="scout-brand-logo"
-            src={appPath("/brand/scout-blue.png")}
+            src={appPath("/brand/scout-master-1254.png")}
             alt="Scout"
             width={1254}
             height={1254}
@@ -654,7 +654,7 @@ export default function CustomerPage({ loginPath = "/login", homePath = "/", ini
           >
             <Image
               className="cabinet-product-logo"
-              src={appPath("/brand/scout-blue.png")}
+              src={appPath("/brand/scout-master-1254.png")}
               alt=""
               width={1254}
               height={1254}

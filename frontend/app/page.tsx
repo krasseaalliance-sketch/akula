@@ -14,7 +14,7 @@ function ScoutLanding() {
     <main className="lh-site">
       <header className="lh-nav">
         <a className="lh-brand" href="#top" aria-label="Scout, на главную">
-          <Image className="scout-brand-logo" src={appPath("/brand/scout-blue.png")} alt="Scout" width={44} height={44} priority />
+          <Image className="scout-brand-logo" src={appPath("/brand/scout-master-1254.png")} alt="Scout" width={44} height={44} priority />
           <span><strong>SCOUT</strong><small>ПОИСК ВОЗМОЖНОСТЕЙ</small></span>
         </a>
         <nav className="lh-nav-links" aria-label="Основная навигация">
@@ -26,7 +26,7 @@ function ScoutLanding() {
       </header>
 
       <section className="lh-hero" id="top">
-        <Image className="lh-hero-brand-logo" src={appPath("/brand/scout-blue.png")} alt="Scout" width={2508} height={2508} priority unoptimized sizes="(max-width: 900px) 90vw, 430px" quality={100} />
+        <Image className="lh-hero-brand-logo" src={appPath("/brand/scout-master-1254.png")} alt="Scout" width={2508} height={2508} priority unoptimized sizes="(max-width: 900px) 90vw, 430px" quality={100} />
         <div className="lh-hero-copy">
           <p className="lh-eyebrow">SCOUT <span>LIVE</span></p>
           <h1>Клиент уже ищет вас<br /><em>Scout найдёт его первым</em></h1>
@@ -38,7 +38,7 @@ function ScoutLanding() {
           <div className="lh-offer-line"><span>3 дня Scout бесплатно</span><i /> <span>настройка под вашу задачу</span><i /> <span>без рекламного бюджета</span></div>
         </div>
         <div className="lh-hero-aside" aria-label="Ключевое предложение Scout">
-          <Image className="lh-hero-logo" src={appPath("/brand/scout-blue.png")} alt="Scout" width={250} height={250} />
+          <Image className="lh-hero-logo" src={appPath("/brand/scout-master-1254.png")} alt="Scout" width={250} height={250} />
           <div className="lh-scan-line" />
           <strong>SCOUT<br /><b>ВИДИТ РЫНОК</b></strong>
           <strong>SCOUT<br /><b>НАХОДИТ КЛИЕНТА ДЛЯ ВАС</b></strong>
@@ -106,7 +106,7 @@ function ScoutLanding() {
       </section>
 
       <footer className="lh-footer">
-        <a className="lh-brand" href="#top" aria-label="Scout, на главную"><Image className="scout-brand-logo" src={appPath("/brand/scout-blue.png")} alt="Scout" width={44} height={44} /><span><strong>SCOUT</strong><small>ПОИСК ВОЗМОЖНОСТЕЙ</small></span></a>
+        <a className="lh-brand" href="#top" aria-label="Scout, на главную"><Image className="scout-brand-logo" src={appPath("/brand/scout-master-1254.png")} alt="Scout" width={44} height={44} /><span><strong>SCOUT</strong><small>ПОИСК ВОЗМОЖНОСТЕЙ</small></span></a>
         <p>Scout находит существующий спрос</p>
         <a className="lh-footer-login" href={appPath("/login")}>Войти в кабинет</a>
       </footer>

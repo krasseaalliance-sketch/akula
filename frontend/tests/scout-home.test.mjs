@@ -41,7 +41,7 @@ test("Scout header keeps the supplied mark compact", () => {
 });
 
 test("Scout homepage uses the clean Scout brand mark", () => {
-  assert.match(scoutHome, /<Image className="scout-brand-logo" src=\{appPath\("\/brand\/scout-blue\.png"\)\} alt="Scout" width=\{44\} height=\{44\} priority/);
+  assert.match(scoutHome, /<Image className="scout-brand-logo" src=\{appPath\("\/brand\/scout-master-1254\.png"\)\} alt="Scout" width=\{44\} height=\{44\} priority/);
 });
 
 test("Scout production image includes the public raster assets", () => {
@@ -224,13 +224,13 @@ test("Scout source registry separates catalog and verified operational sources",
 });
 
 test("Scout cabinet uses the readable compact Scout mark in its product switcher", () => {
-  assert.match(scoutCabinet, /className="cabinet-product-logo"\s+src=\{appPath\("\/brand\/scout-blue\.png"\)\}/);
+  assert.match(scoutCabinet, /className="cabinet-product-logo"\s+src=\{appPath\("\/brand\/scout-master-1254\.png"\)\}/);
   assert.doesNotMatch(scoutCabinet, /className="cabinet-product-icon scout">S<\/span>/);
 });
 
 test("Scout surfaces use the Scout logo and do not label the product as LeadHunter", () => {
   for (const source of [scoutHome, scoutLogin, scoutCabinet]) {
-    assert.ok(source.includes("/brand/scout-blue.png"));
+    assert.ok(source.includes("/brand/scout-master-1254.png"));
     assert.doesNotMatch(source, /<strong>LEADHUNTER<\/strong>|<small>LEADHUNTER<\/small>|LEADHUNTER \/ SCOUT/);
   }
 });

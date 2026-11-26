@@ -45,7 +45,7 @@ export default function PioneerRegisterForm({ slot }: { slot: PioneerSlot }) {
     <main className="auth-screen pioneer-auth">
       <div className="auth-shell">
         <Link className="lh-brand" href={appPath("/")}>
-          <img className="scout-brand-logo" src={appPath("/brand/scout-blue.png")} alt="Scout" width={44} height={44} />
+          <img className="scout-brand-logo" src={appPath("/brand/scout-master-1254.png")} alt="Scout" width={44} height={44} />
           <span><strong>SCOUT</strong><small>КАБИНЕТ ПИОНЕРА</small></span>
         </Link>
         <div className="auth-grid">

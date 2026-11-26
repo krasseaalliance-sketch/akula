@@ -7,14 +7,24 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .api import current_user
 from .config import get_settings
 from .db import get_db
-from .models import ProductCampaign, ProductCompany, ProductTeamMember, SupportMessage, SupportThread, TelegramAccountProfile, User, Workspace, WorkspaceMember
+from .models import (
+    ProductCampaign,
+    ProductCompany,
+    ProductTeamMember,
+    SupportMessage,
+    SupportThread,
+    TelegramAccountProfile,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
 from .telegram_engine.engine import TelegramEngineService
-
 
 router = APIRouter(prefix="/api/support", tags=["support"])
 
@@ -58,8 +68,15 @@ def _thread(db: Session, user: User, workspace: Workspace, campaign_id: str | No
     if thread is None:
         topic_title = f"{user.name} · {title}" if title else f"{user.name} · {workspace.name}"
         thread = SupportThread(workspace_id=workspace.id, user_id=user.id, campaign_id=campaign_id, topic_title=topic_title[:240])
-        db.add(thread)
-        db.flush()
+        try:
+            with db.begin_nested():
+                db.add(thread)
+                db.flush()
+        except IntegrityError:
+            db.expire_all()
+            thread = db.scalar(query)
+            if thread is None:
+                raise
     return thread
 
 

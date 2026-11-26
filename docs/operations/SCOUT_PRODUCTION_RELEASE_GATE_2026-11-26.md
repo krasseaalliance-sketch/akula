@@ -527,3 +527,59 @@ main-stack runtime overlay and a verified rollback procedure remain missing,
 and no production Pioneer fingerprints or authorized flow were checked. The
 separate worker source is now identified, but it does not close the whole-stack
 deployment gap. Local QA is not production release approval.
+
+## Infrastructure follow-up — Compose and backup/restore rehearsal (2026-11-26)
+
+No production resource was modified. The Compose sources and their environment
+file were inspected only through `docker compose config --quiet`; no resolved
+environment values were printed. The root main Compose file at
+`/opt/constructive-asmet/docker-compose.constructive-local.yml` validated
+successfully (`exit 0`), and the worker release Compose file also validated
+successfully (`exit 0`). The exact runtime invocation including the labeled
+`/tmp/rd-deploy.9G8LLe1X/runtime.yml` failed (`exit 1`) because that overlay is
+absent (`test -f` exit `1`). Consequently no combined canonical Compose or
+production `.env.example` was fabricated: the two valid source files do not
+prove the effective configuration of containers labeled as using an
+additional overlay. Existing service/image/port/mount observations remain in
+the topology and worker records; they are not a substitute for that overlay.
+
+The backup/restore procedure is documented in
+`docs/operations/SCOUT_PRODUCTION_BACKUP_RESTORE_RUNBOOK_2026-11-26.md`.
+On a disposable PostgreSQL 16 container, a schema-only production snapshot
+was loaded locally, tagged with the independently verified `0083` revision,
+and given one synthetic marker row. A custom-format `pg_dump -Fc` archive was
+created and its archive listing validated. `alembic upgrade head` reached
+`0084_reconcile_prod_schema`.
+
+The proposed in-place rollback command `pg_restore --clean --if-exists` was
+then tested against that same upgraded database. It failed at
+`workspaces_pkey`, because a newly created Yacht foreign key depended on it;
+the operation was not atomic and the database was left partially processed.
+This confirms that in-place `pg_restore --clean` is unsafe for this migration.
+Restoring the same archive into a clean sibling database succeeded: it
+reported `0083_core_vision_memory`, had 153 production tables plus the one
+synthetic marker table (154 total), zero of the eight `0084`-created Yacht
+tables, and preserved the synthetic pre-migration marker. No production rows
+were in the schema-only source, and no row data from production was read.
+
+Thus the archive mechanics are verified locally, but a real rollback still
+requires an approved database-name/connection cutover and the previous image
+IDs. Those operations depend on the missing runtime overlay and were not
+tested on production. The updated gate remains **NO-GO**.
+
+### Local race and asset fixes
+
+Added a regression test that reproduces a concurrent lazy support-thread
+insert conflict. `support_api._thread` now uses a nested transaction and
+returns the concurrently created unique row rather than propagating HTTP 500.
+The missing `/brand/scout-blue.png` reference was replaced across Scout UI
+surfaces with the existing `frontend/public/brand/scout-master-1254.png` asset,
+and an asset-existence regression test was added. These fixes are local and
+have not been deployed.
+
+Verification addendum — final local checks (2026-11-26)
+
+- `frontend`: `npm test` passed (59/59); `npm run typecheck` exited 0; `npm run build` exited 0 and generated 22 routes. Build used the checked-in lockfile. Existing Next `<img>` warnings remain non-blocking.
+- `backend`: `python -m pytest tests/test_support_thread_race.py tests/test_schema_reconcile_0084.py tests/test_yacht_booking_migration.py tests/test_stage4_customer_product.py -q` passed (19 tests; deprecation warnings only).
+- `ruff check app/support_api.py tests/test_support_thread_race.py` reports one `BLE001` at `app/support_api.py:114`: the existing broad catch around optional Telegram forwarding. It intentionally records notification failure instead of breaking local support. It was not broadened or suppressed in this change.
+- No full production Compose file could be validated: the observed main and worker Compose files validate individually, but the effective main invocation refers to a missing runtime overlay. No speculative overlay was created. Production remains unchanged and release gate remains **NO-GO**.

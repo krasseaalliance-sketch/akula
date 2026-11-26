@@ -186,7 +186,7 @@ export default function AccessPage() {
         <a className="customer-brand" href={appPath("/cabinet")}>
           <img
             className="scout-brand-logo"
-            src={appPath("/brand/scout-blue.png")}
+            src={appPath("/brand/scout-master-1254.png")}
             alt="Scout"
             width={32}
             height={32}
