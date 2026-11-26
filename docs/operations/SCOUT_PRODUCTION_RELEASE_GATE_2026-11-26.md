@@ -422,3 +422,108 @@ no production Pioneer fingerprints or authorized Pioneer flow were checked.
 The staging/production schema mismatch and unavailable runtime overlay are
 independent release blockers. No production deploy, service restart, migration,
 or data write occurred.
+
+## Follow-up — reconciliation candidate, worker source, and local Pioneer QA (2026-11-26)
+
+This follow-up supersedes the earlier statement above that no `0084` candidate
+had been created. The migration and its tests are local changes in this
+worktree; it has **not** been run against production.
+
+### Schema-only comparison and `0084` rehearsal
+
+Read-only `pg_dump --schema-only --no-owner --no-privileges --no-comments`
+snapshots were taken from production and the local staging database. The
+production snapshot contained no row data. Before reconciliation, the snapshots
+had 153 versus 161 public tables. The eight staging-only Yacht Booking tables
+were `yachts`, `captains`, `yacht_captain_assignments`, `booking_requests`,
+`booking_events`, `booking_notifications`, `booking_payment_records`, and
+`booking_action_tokens`. The full comparison also confirmed the previously
+reported default differences: production lacked `PENDING`/`0` defaults for
+`asmet_vision_jobs.status`/`attempts`; production had `false` defaults on
+`telegram_message_records.forwarded`/`service_message` that staging lacked;
+and production had defaults on the `telegram_sync_batches` type, status, and
+counters that staging lacked. Bank-bridge uniqueness naming/index
+representation also differed.
+
+Added `backend/migrations/versions/0084_reconcile_prod_schema.py`. It reuses
+the existing `0067` Yacht DDL when all eight Yacht tables are absent, refuses
+to guess if only part of that branch exists, applies the `0068`/`0069` booking
+columns/index, reconciles the observed PostgreSQL constraint/default drift,
+and intentionally refuses downgrade because dropping these objects could
+lose data. This is not Scout-only: it adds Yacht schema and normalizes a
+Constructive bank-bridge index as well. Product ownership/release scope for
+those areas must be explicitly accepted before production use.
+
+The migration was applied to fresh disposable PostgreSQL databases restored
+from both schema-only snapshots, with the starting Alembic revision set to the
+independently verified `0083` marker. Both copies reached
+`0084_reconcile_prod_schema`; direct second and third invocations of the
+upgrade function also succeeded on both. Afterward both had 161 public tables,
+2,165 columns, 761 index rows, and 759 constraints. Column signatures,
+defaults, index names/definitions, and constraint names/counts compared equal
+except for PostgreSQL's rendered text for the `booking_requests` status CHECK
+and Yacht overlap EXCLUDE predicate: the allowed status values/predicate are
+the same, but `pg_get_constraintdef` emits different array/cast formatting.
+This establishes alignment of the observed catalog objects, not byte-identical
+DDL or validation against production rows. The unique bank-bridge constraint
+already exists in production and is renamed in place before recreating its
+matching unique index; no source rows were copied or inspected.
+
+The first rehearsal attempt against a schema-only dump failed because
+`pg_dump --schema-only` omits the Alembic version row. The disposable copy was
+initialized with the verified `0083` marker and the migration then passed; no
+production history was changed.
+
+### Source worker configuration
+
+Read-only inspection confirmed the worker's actual Compose source at
+`/opt/constructive-asmet/releases/codex-current-20261031-142746/docker-compose.constructive-local.yml`,
+working directory `/opt/constructive-asmet/releases/codex-current-20261031-142746`,
+and environment-file label
+`/opt/constructive-asmet/.env.constructive.local` (values were not read). The
+sanitized observed service record is in
+`docs/operations/SCOUT_SOURCE_WORKER_OBSERVED_CONFIG_2026-11-26.md`. Runtime
+inspection showed container ID `d00e16379dfb…`, image ID
+`sha256:bb3ed4d08aad…`, command `python -m app.scout_source_service`, restart
+policy `unless-stopped`, dependencies on healthy `backend` and `db`, the
+shared Telegram-session volume, and the shared default network. No ports were
+published. The missing temporary main-stack overlay remains unavailable; this
+record is evidence, **not** an executable deployment Compose file or a complete
+restart/rollback procedure.
+
+### Local synthetic Pioneer browser QA
+
+On the disposable local PostgreSQL copy only, a Creator and a QA Pioneer were
+created through local APIs; the QA endpoint confirmed role `PIONEER` and
+`telegram_suppressed=true`. Synthetic `ACTIVE_DEMAND` and `PROSPECT_SIGNAL`
+rows were inserted only into that disposable database. Direct Playwright login
+through `/scout/login?scope=pioneer01` completed and redirected through the
+Pioneer slot to `/scout/customer?scope=pioneer01`. The browser observed two
+HttpOnly slot cookies, overview/feed HTTP 200, only `ACTIVE_DEMAND` in the
+Pioneer feed response, the synthetic active-demand card visible, zero
+prospect-signal cards, no Creator-only “Пользователи” entry, no Creator
+prospect-signal summary, and zero page errors. This is local QA evidence only;
+it does not establish production fingerprints or production behavior. The
+local dev server did log one HTTP 500 from a duplicate `/api/support/thread`
+request while creating a lazy support thread; the required login/feed/role
+assertions passed, but this ancillary endpoint race was not fixed in this
+pass and should be handled separately. A local brand image request also
+returned 404; it did not affect the tested flow.
+
+### Checks and release decision
+
+| Check | Command / method | Result |
+| --- | --- | --- |
+| Reconciliation/backend tests | `python -m pytest tests/test_schema_reconcile_0084.py tests/test_yacht_booking_migration.py tests/test_stage4_customer_product.py -q` (`backend/`) | 18 passed; deprecation warnings only |
+| Ruff for changed Python files | `python -m ruff check migrations/versions/0084_reconcile_prod_schema.py tests/test_schema_reconcile_0084.py` (`backend/`) | All checks passed |
+| PostgreSQL schema-copy rehearsal | Alembic `upgrade head` on both fresh schema-only copies; direct migration invocation repeated | Both at `0084`; repeat invocation passed |
+| Pioneer browser QA | Direct Playwright against local Next/FastAPI and synthetic local DB | Passed as detailed above |
+
+**NO-GO for production release.** The schema migration is a locally rehearsed
+candidate, not a production change; its scope includes Yacht Booking and
+Constructive, and its downgrade is deliberately unsupported. Production rows
+were not inspected, no production migration/deploy/restart occurred, the
+main-stack runtime overlay and a verified rollback procedure remain missing,
+and no production Pioneer fingerprints or authorized flow were checked. The
+separate worker source is now identified, but it does not close the whole-stack
+deployment gap. Local QA is not production release approval.
