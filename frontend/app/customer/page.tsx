@@ -189,6 +189,14 @@ const emptyOverview: Overview = {
 
 type CabinetSection = "overview" | "notifications" | "campaigns" | "payment" | "settings";
 
+function scoutWorkspaceSubtitle(organization: string): string {
+  const organizationName = organization.trim();
+  if (!organizationName || organizationName.toLowerCase() === "scout") {
+    return "Scout ищет подходящие заказы";
+  }
+  return `Scout ищет подходящие заказы для ${organizationName.toLowerCase()}`;
+}
+
 function parseMinimumValue(raw: string): number | null {
   const normalized = raw.replace(/\s+/g, "").replace(",", "");
   if (!normalized) return null;
@@ -741,7 +749,7 @@ export default function CustomerPage({ loginPath = "/login", homePath = "/", ini
               <p>
                 {activeSection !== "overview" ? "Раздел рабочего пространства Scout" : selected.status === "DRAFT"
                   ? "Профиль кампании сохранён. Запустите кампанию, чтобы начать поиск."
-                  : `Scout ищет подходящие заказы для ${overview.organization.toLowerCase()}`}
+                  : scoutWorkspaceSubtitle(overview.organization)}
               </p>
             </div>
             <div className="cabinet-heading-actions">

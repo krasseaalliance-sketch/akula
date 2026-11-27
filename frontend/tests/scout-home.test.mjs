@@ -301,6 +301,13 @@ test("Pioneer sees only requests and receives the delayed three-day terms", () =
   assert.match(scoutCabinet, /overview\.role === "CREATOR" && \(overview\.new_prospects_with_signal/);
 });
 
+test("Scout workspace subtitle avoids repeating the generic workspace name", () => {
+  assert.match(scoutCabinet, /function scoutWorkspaceSubtitle\(organization: string\)/);
+  assert.match(scoutCabinet, /organizationName\.toLowerCase\(\) === "scout"/);
+  assert.match(scoutCabinet, /return "Scout ищет подходящие заказы"/);
+  assert.match(scoutCabinet, /scoutWorkspaceSubtitle\(overview\.organization\)/);
+});
+
 test("Pioneer does not see the Creator-only access-management entry", () => {
   assert.match(scoutCabinet, /overview\.role === "CREATOR" && \(\s*<button[\s\S]*?router\.push\("\/cabinet\/access"\)/);
 });
