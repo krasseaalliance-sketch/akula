@@ -11,6 +11,9 @@ const scoutRegister = readFileSync(join(frontendRoot, "app", "register", "page.t
 const scoutForgotPassword = readFileSync(join(frontendRoot, "app", "forgot-password", "page.tsx"), "utf8");
 const scoutCabinet = readFileSync(join(frontendRoot, "app", "customer", "page.tsx"), "utf8");
 const campaignLaunchStyles = readFileSync(join(frontendRoot, "app", "campaign-launch.css"), "utf8");
+const cabinetDirectoryStyles = readFileSync(join(frontendRoot, "app", "cabinet-directory.css"), "utf8");
+const publicDashboardStyles = readFileSync(join(frontendRoot, "app", "public-dashboard.css"), "utf8");
+const constructiveConceptStyles = readFileSync(join(frontendRoot, "app", "constructive-concept.css"), "utf8");
 const pioneerCabinet = readFileSync(join(frontendRoot, "app", "cabinet", "pioneer01", "page.tsx"), "utf8");
 const pioneer02Cabinet = readFileSync(join(frontendRoot, "app", "cabinet", "pioneer02", "page.tsx"), "utf8");
 const pioneer03Cabinet = readFileSync(join(frontendRoot, "app", "cabinet", "pioneer03", "page.tsx"), "utf8");
@@ -112,8 +115,22 @@ test("Scout onboarding asks for the pioneer name instead of a company name", () 
   assert.doesNotMatch(scoutCabinet, /Название компании/);
 });
 
-test("Scout onboarding action keeps readable dark text on the lime accent", () => {
-  assert.match(dashboardStyles, /\.cabinet-shell \.scout-onboarding \.cabinet-primary-action\s*\{[^}]*background:\s*#b8ff00;[^}]*color:\s*#030507\s*!important/);
+test("Scout onboarding action uses the cyan accent with readable dark text", () => {
+  assert.match(dashboardStyles, /\.cabinet-shell \.scout-onboarding \.cabinet-primary-action\s*\{[^}]*background:\s*#19c8ff;[^}]*color:\s*#030507\s*!important/);
+});
+
+test("Scout removes lime accents from its shared surfaces and logo artwork", () => {
+  const appStyles = [dashboardStyles, campaignLaunchStyles, cabinetDirectoryStyles, publicDashboardStyles, landingStyles, constructiveConceptStyles].join("\n");
+  assert.doesNotMatch(appStyles, /--(?:cb|lh|scout)-lime|#(?:b8ff00|d4ff4d|d9ff3f|8fca00|82b600|d2ff4d|c8f23a|d5ff3f|e6ff78|42f51b)|184,255,0/i);
+  assert.match(landingStyles, /hue-rotate\(120deg\)/);
+  assert.match(landingStyles, /img\[src\*="\/brand\/scout-"\].*hue-rotate\(120deg\)/);
+});
+
+test("Scout action buttons share one rounded-corner token", () => {
+  assert.match(dashboardStyles, /--scout-control-radius:\s*12px/);
+  assert.match(dashboardStyles, /\.cabinet-shell:not\(\.constructive-app\)[\s\S]*?border-radius:\s*var\(--scout-control-radius\)/);
+  assert.match(campaignLaunchStyles, /border-radius:\s*var\(--scout-control-radius(?:,\s*12px)?\)/);
+  assert.match(landingStyles, /--scout-control-radius:\s*12px/);
 });
 
 test("Scout onboarding keeps geography free-form", () => {
@@ -144,7 +161,7 @@ test("Scout cabinet labels the navigation item as campaign", () => {
   assert.doesNotMatch(scoutCabinet, /<span>03<\/span>Компания/);
 });
 
-test("Scout campaign launch action uses readable dark text on the lime button", () => {
+test("Scout campaign launch action uses readable dark text on the cyan button", () => {
   assert.match(scoutCabinet, /Запустить кампанию/);
   assert.match(scoutCabinet, /scout-launch-button/);
   assert.match(campaignLaunchStyles, /color:\s*#101510\s*!important/);

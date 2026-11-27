@@ -5,16 +5,17 @@
 }
 
 .scout-launch-button {
+  border-radius: var(--scout-control-radius, 12px);
   min-width: 204px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid #8fca00;
-  background: #b8ff00;
+  border: 1px solid #1095bd;
+  background: #19c8ff;
   color: #101510 !important;
   font: 800 12px/1 "Manrope", sans-serif !important;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  box-shadow: 0 2px 0 #82b600;
+  box-shadow: 0 2px 0 #087a9b;
   transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
@@ -26,15 +27,15 @@
 
 .scout-launch-button:hover,
 .scout-launch-button:focus-visible {
-  background: #d2ff4d;
+  background: #65ddff;
   color: #101510 !important;
-  box-shadow: 0 3px 0 #82b600;
+  box-shadow: 0 3px 0 #087a9b;
   outline: none;
   transform: translateY(-1px);
 }
 
 .scout-launch-button:active {
-  box-shadow: 0 1px 0 #82b600;
+  box-shadow: 0 1px 0 #087a9b;
   transform: translateY(1px);
 }
 

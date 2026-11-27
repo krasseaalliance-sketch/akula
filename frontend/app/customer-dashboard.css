@@ -1,4 +1,4 @@
-/* Hallmark · product UI: Scout workbench · tone: precise / high contrast · anchor: hunter lime */
+/* Hallmark · product UI: Scout workbench · tone: precise / high contrast · anchor: electric cyan */
 .cabinet-shell {
   --cb-black: #030507;
   --cb-carbon: #0a0e11;
@@ -8,8 +8,8 @@
   --cb-text: #f4f6f7;
   --cb-silver: #c7cdd2;
   --cb-muted: #7e8991;
-  --cb-lime: #b8ff00;
-  --cb-green: #42f51b;
+  --cb-accent: #19c8ff;
+  --cb-green: #19c8ff;
   --cb-warning: #ffb020;
   display: flex;
   min-height: 100vh;
@@ -47,8 +47,8 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--cb-lime);
-  color: var(--cb-lime);
+  border: 1px solid var(--cb-accent);
+  color: var(--cb-accent);
   font:
     600 11px "JetBrains Mono",
     monospace;
@@ -105,7 +105,7 @@
   color: var(--cb-text);
 }
 .cabinet-product-switcher button.active {
-  box-shadow: inset 2px 0 var(--cb-lime);
+  box-shadow: inset 2px 0 var(--cb-accent);
 }
 .cabinet-product-icon {
   display: grid;
@@ -118,8 +118,8 @@
     sans-serif;
 }
 .cabinet-product-switcher button.active .scout {
-  border-color: var(--cb-lime);
-  color: var(--cb-lime);
+  border-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 .cabinet-product-switcher button.active .constructive {
   border-color: var(--cb-silver);
@@ -168,7 +168,7 @@
   outline: none;
 }
 .cabinet-nav button.active {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .cabinet-nav button span {
   width: 18px;
@@ -179,7 +179,7 @@
 }
 .cabinet-nav button b {
   margin-left: auto;
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font:
     500 9px "JetBrains Mono",
     monospace;
@@ -238,7 +238,7 @@
   text-transform: uppercase;
 }
 .cabinet-breadcrumb span {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .cabinet-breadcrumb b {
   color: #4d5b63;
@@ -271,7 +271,7 @@
   right: -2px;
   width: 5px;
   height: 5px;
-  background: var(--cb-lime);
+  background: var(--cb-accent);
   border-radius: 50%;
 }
 .cabinet-avatar {
@@ -280,7 +280,7 @@
   width: 32px;
   height: 32px;
   border: 1px solid #47545c;
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font:
     500 9px "JetBrains Mono",
     monospace;
@@ -421,7 +421,7 @@
   text-align: right;
 }
 .scout-progress b {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font-weight: 500;
 }
 .scout-progress i {
@@ -435,7 +435,7 @@
   display: block;
   width: 40%;
   height: 100%;
-  background: var(--cb-lime);
+  background: var(--cb-accent);
 }
 .scout-metrics {
   display: grid;
@@ -471,7 +471,7 @@
   background: #111b0b;
 }
 .scout-metric.accent strong {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .scout-layout {
   display: grid;
@@ -500,7 +500,7 @@
   text-transform: uppercase;
 }
 .cabinet-count {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font:
     500 9px "JetBrains Mono",
     monospace;
@@ -522,8 +522,8 @@
 }
 .scout-filters button:hover,
 .scout-filters button.active {
-  border-bottom-color: var(--cb-lime);
-  color: var(--cb-lime);
+  border-bottom-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 .scout-opportunities {
   display: grid;
@@ -630,12 +630,12 @@
   cursor: pointer;
 }
 .cabinet-primary-action {
-  background: var(--cb-lime);
+  background: var(--cb-accent);
   color: #030507;
 }
 .cabinet-primary-action:hover,
 .cabinet-primary-action:focus-visible {
-  background: #d4ff4d;
+  background: #65ddff;
 }
 .cabinet-secondary-action {
   border-color: #435159;
@@ -644,8 +644,8 @@
 }
 .cabinet-secondary-action:hover,
 .cabinet-secondary-action:focus-visible {
-  border-color: var(--cb-lime);
-  color: var(--cb-lime);
+  border-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 .scout-acted {
   display: block;
@@ -702,7 +702,7 @@
 }
 .cabinet-quiet-action {
   padding: 0;
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font-size: 10px;
   cursor: pointer;
 }
@@ -723,7 +723,7 @@
   border-radius: 50%;
 }
 .scout-activity-row > span.is-live {
-  background: var(--cb-lime);
+  background: var(--cb-accent);
   box-shadow: 0 0 0 3px rgba(184, 255, 0, 0.12);
 }
 .scout-activity-row strong,
@@ -788,7 +788,7 @@
 }
 .scout-form input:focus,
 .scout-form textarea:focus {
-  border-color: var(--cb-lime);
+  border-color: var(--cb-accent);
   box-shadow: 0 0 0 2px rgba(184, 255, 0, 0.12);
 }
 .scout-form textarea {
@@ -949,7 +949,7 @@
   }
   .cabinet-mobile-nav button.active,
   .cabinet-mobile-nav button:hover {
-    color: var(--cb-lime);
+    color: var(--cb-accent);
   }
 }
 .cabinet-brand {
@@ -988,7 +988,7 @@
   --cb-text: #202522;
   --cb-silver: #59635b;
   --cb-muted: #7d8980;
-  --cb-lime: #b8ff00;
+  --cb-accent: #19c8ff;
   --cb-green: #21b77b;
   --cb-warning: #e7aa28;
   background: var(--cb-black);
@@ -1020,7 +1020,7 @@
   color: #f3f6f0;
 }
 .cabinet-nav button.active {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .cabinet-sidebar-foot {
   border-top-color: #303631;
@@ -1149,7 +1149,7 @@
   }
 }
 .cabinet-shell .scout-onboarding .cabinet-primary-action {
-  background: #b8ff00;
+  background: #19c8ff;
   color: #030507 !important;
 }
 .cabinet-shell .cabinet-page-heading h1 em {
@@ -1336,12 +1336,12 @@
   text-decoration: none;
 }
 .creator-access-button span {
-  color: #b8ff00;
+  color: #19c8ff;
   font-size: 16px;
 }
 .pioneer-role-badge {
   padding: 14px 16px;
-  border: 1px solid #b8ff00;
+  border: 1px solid #19c8ff;
   color: #24452d;
   background: #eff8e6;
   font:
@@ -1497,7 +1497,7 @@
 .access-secret code {
   padding: 6px 8px;
   background: #0f1d16;
-  color: #b8ff00;
+  color: #19c8ff;
   font:
     12px "DM Mono",
     monospace;
@@ -1775,9 +1775,10 @@
   --cb-text: #f4f6f7;
   --cb-silver: #c7cdd2;
   --cb-muted: #7e8991;
-  --cb-lime: #b8ff00;
-  --cb-green: #42f51b;
+  --cb-accent: #19c8ff;
+  --cb-green: #19c8ff;
   --cb-warning: #ffb020;
+  --scout-control-radius: 12px;
   background: var(--cb-black);
   color: var(--cb-text);
 }
@@ -1824,15 +1825,15 @@
 .scout-metric.accent strong,
 .cabinet-count,
 .cabinet-quiet-action {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .scout-filters {
   border-bottom-color: var(--cb-line);
 }
 .scout-filters button:hover,
 .scout-filters button.active {
-  border-bottom-color: var(--cb-lime);
-  color: var(--cb-lime);
+  border-bottom-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 .scout-opportunity {
   background: #0e1418;
@@ -1881,7 +1882,7 @@
 }
 .scout-source-row-meta a,
 .scout-source-subhead {
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .scout-telegram-reporting {
   background: var(--cb-carbon);
@@ -1927,14 +1928,14 @@
   text-decoration: none;
 }
 .cabinet-shell:not(.constructive-app) .customer-button-dark {
-  background: var(--cb-lime);
-  border-color: var(--cb-lime);
+  background: var(--cb-accent);
+  border-color: var(--cb-accent);
   color: var(--cb-black);
 }
 .cabinet-shell:not(.constructive-app) .customer-button-dark:hover,
 .cabinet-shell:not(.constructive-app) .customer-button-dark:focus-visible {
-  background: #d4ff4d;
-  border-color: #d4ff4d;
+  background: #65ddff;
+  border-color: #65ddff;
 }
 .cabinet-shell:not(.constructive-app) .customer-button-light {
   background: transparent;
@@ -1943,8 +1944,8 @@
 }
 .cabinet-shell:not(.constructive-app) .customer-button-light:hover,
 .cabinet-shell:not(.constructive-app) .customer-button-light:focus-visible {
-  border-color: var(--cb-lime);
-  color: var(--cb-lime);
+  border-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 .cabinet-shell:not(.constructive-app) .scout-telegram-reporting button,
 .cabinet-shell:not(.constructive-app)
@@ -1959,8 +1960,8 @@
   min-height: 36px;
   margin-top: 11px;
   padding: 0 12px;
-  border: 1px solid var(--cb-lime) !important;
-  background: var(--cb-lime) !important;
+  border: 1px solid var(--cb-accent) !important;
+  background: var(--cb-accent) !important;
   color: var(--cb-black) !important;
   font:
     700 10px/1 "Manrope",
@@ -1971,8 +1972,8 @@
 .cabinet-shell:not(.constructive-app)
   .scout-telegram-reporting
   button:focus-visible {
-  background: #d4ff4d !important;
-  border-color: #d4ff4d !important;
+  background: #65ddff !important;
+  border-color: #65ddff !important;
 }
 .cabinet-shell:not(.constructive-app) .cabinet-primary-action,
 .cabinet-shell:not(.constructive-app) .cabinet-secondary-action,
@@ -1983,12 +1984,13 @@
   justify-content: center;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--cb-lime) !important;
-  background: var(--cb-lime) !important;
+  border: 1px solid var(--cb-accent) !important;
+  background: var(--cb-accent) !important;
   color: var(--cb-black) !important;
   font:
     700 10px/1 "Manrope",
     sans-serif;
+  border-radius: var(--scout-control-radius) !important;
   cursor: pointer;
   text-decoration: none;
 }
@@ -2000,13 +2002,16 @@
 .cabinet-shell:not(.constructive-app) .customer-button:focus-visible,
 .cabinet-shell:not(.constructive-app) .scout-launch-button:hover,
 .cabinet-shell:not(.constructive-app) .scout-launch-button:focus-visible {
-  background: #d4ff4d !important;
-  border-color: #d4ff4d !important;
+  background: #65ddff !important;
+  border-color: #65ddff !important;
   color: var(--cb-black) !important;
 }
 .cabinet-shell:not(.constructive-app) .cabinet-product-label,
 .cabinet-shell:not(.constructive-app) .cabinet-product-switcher {
   display: none !important;
+}
+.cabinet-shell:not(.constructive-app) .cabinet-product-logo {
+  filter: hue-rotate(120deg);
 }
 .pioneer-trial label,
 .cabinet-panel > label {
@@ -2068,7 +2073,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--cb-lime);
+  color: var(--cb-accent);
   font: 10px "DM Mono", monospace;
   text-decoration: underline;
   cursor: pointer;
@@ -2164,10 +2169,10 @@
 }
 .cabinet-shell:not(.constructive-app) .customer-panel.support-chat .support-routing {
   background: #111b0b;
-  color: var(--cb-lime);
+  color: var(--cb-accent);
 }
 .cabinet-shell:not(.constructive-app) .customer-panel.support-chat .support-routing i {
-  background: var(--cb-lime);
+  background: var(--cb-accent);
 }
 .cabinet-shell:not(.constructive-app) .customer-panel.support-chat .support-messages,
 .cabinet-shell:not(.constructive-app) .customer-panel.support-chat .support-composer {
