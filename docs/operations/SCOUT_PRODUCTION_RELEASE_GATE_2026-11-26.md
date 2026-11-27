@@ -2,14 +2,17 @@
 
 ## Decision
 
-**NO-GO for production.** The release path cannot currently be reproduced from
-the active server configuration, and the production database revision is newer
-than the backend image's migration set. Do not deploy, run migrations, or roll
-back until both discrepancies are reconciled by the production owner.
+**GO for the explicitly accepted, controlled forward-only Scout rollout.**
+This is not approval to claim frontend rollback capability: the previous
+frontend image is unavailable, and the owner accepts the frontend forward-only
+risk for this release. Take and verify a fresh pre-deploy database backup,
+revalidate the exact Compose plan and candidate image IDs, and stop if any
+pre-deploy check differs. Pioneer production QA is a mandatory post-deploy gate;
+do not claim the release is fully verified until that smoke test passes.
 
-This note is based on read-only inspection. No production files, containers,
-database rows, or user sessions were changed or read beyond health/configuration
-metadata. No production migration or release command was run.
+Earlier sections record the inspections and rehearsals performed at those
+times. Dated addenda below record later artifact delivery and release actions;
+the current decision and remaining post-deploy gate are stated first here.
 
 ## Local isolated staging evidence
 
@@ -737,8 +740,42 @@ missing. Therefore `docker stop` followed by `docker start` is **not** a
 verified rollback procedure. Do not stop or remove that container until a
 separate rollback path is proven; no frontend rollback image was created.
 
-The overall production Release Gate remains **NO-GO**. Artifact delivery and
-the isolated database-readiness rehearsal do not prove a production connection
-switch, a recoverable frontend rollback, or an authorized production Pioneer
-smoke test. Production containers and database remain unchanged; no migration,
-traffic switch, or production QA session was run.
+At the time of this artifact-delivery review, the overall production Release
+Gate remained **NO-GO**: artifact delivery and isolated database readiness did
+not prove a production connection switch, a recoverable frontend rollback, or
+an authorized production Pioneer smoke test. At that point production
+containers and database were unchanged; no migration, traffic switch, or
+production QA session had been run.
+
+### Owner risk acceptance and controlled rollout authorization — 2026-11-27
+
+The owner explicitly accepts **Frontend Forward-Only** for this rollout. The
+old frontend image `sha256:b76fd58a…` was already unavailable in the server
+image store before this release; a snapshot attempt failed on missing parent
+content. The frontend is treated as a stateless presentation layer for this
+release, and no restoration of the old frontend image is promised. This is an
+accepted risk, not evidence that `docker stop`/`docker start` is a working
+rollback. The backend/database rollback rehearsal remains limited to isolated
+restored clones as described above.
+
+Evidence for this decision: the delivered frontend candidate is
+`sha256:b9315ac03001636740bfd19951dc45a7271cca83af6eb066d1fd488c3992cf39`;
+the backend candidate is
+`sha256:9ae22d722411d8a76778c1996b00df678dbc0d7eddf396c0e73fe88fa2535fa6`.
+The frontend test suite was run in this worktree on 2026-11-27 and passed
+61/61. The previously recorded staging BFF/API check passed for a synthetic
+Pioneer tenant; it is not production QA, and automatic secure-cookie behavior
+was not established by that local HTTP preview.
+
+**GO scope:** one controlled production migration from `0083` to `0084`, then
+switch the backend and Scout frontend to the exact candidate image IDs above,
+after a fresh verified backup and a final Compose/image preflight. Keep the
+current production database intact; do not restore over it. If migration,
+container health, or `/ready` fails, stop forward changes and report the
+observed state. Do not attempt an unverified frontend rollback.
+
+**Mandatory post-deploy gate:** immediately verify production `/ready`, login
+and cabinet HTTP status, then run the authorized Pioneer smoke test for slot
+cookies, Creator-only access denial, and exclusion of `PROSPECT_SIGNAL`. Until
+that authorized test passes, report the rollout as deployed but not fully
+verified. No production Pioneer session or smoke result is implied by staging.
