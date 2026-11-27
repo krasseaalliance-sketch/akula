@@ -2,13 +2,10 @@
 
 ## Decision
 
-**GO for the explicitly accepted, controlled forward-only Scout rollout.**
-This is not approval to claim frontend rollback capability: the previous
-frontend image is unavailable, and the owner accepts the frontend forward-only
-risk for this release. Take and verify a fresh pre-deploy database backup,
-revalidate the exact Compose plan and candidate image IDs, and stop if any
-pre-deploy check differs. Pioneer production QA is a mandatory post-deploy gate;
-do not claim the release is fully verified until that smoke test passes.
+**DEPLOYED — post-deploy Pioneer QA pending.** The owner accepted a
+forward-only frontend rollout; no frontend rollback capability is claimed.
+Migration `0084` and the candidate containers are active. Do not claim the
+release fully verified until the authorized Pioneer smoke test passes.
 
 Earlier sections record the inspections and rehearsals performed at those
 times. Dated addenda below record later artifact delivery and release actions;
@@ -779,3 +776,51 @@ and cabinet HTTP status, then run the authorized Pioneer smoke test for slot
 cookies, Creator-only access denial, and exclusion of `PROSPECT_SIGNAL`. Until
 that authorized test passes, report the rollout as deployed but not fully
 verified. No production Pioneer session or smoke result is implied by staging.
+
+### Production rollout result — 2026-11-27
+
+The owner-approved GO commit was `6dc48f8` (`docs: accept forward-only Scout
+frontend rollout risk`). Before migration, a fresh custom-format database
+backup was created at
+`/opt/constructive-asmet/backups/pre-scout-rollout-20261127T112516Z/database.dump`;
+size 154,221,009 bytes, mode `0600`, parent mode `0700`, SHA-256
+`f582c1ee6c39cc779c0570a9ef1151190263b0db74b97f36ebc813f5c8dad127`.
+`pg_restore --list` passed. The failed initial backup attempt left only an
+empty zero-byte stub; that exact file and its empty directory were removed.
+
+The candidate backend first failed startup because the production Compose
+override did not pass the newly required `OPS_HEALTH_SECRET`; startup validation
+reported the missing/short setting. The versioned override now maps
+`RUNTIME__BACKEND__OPS_HEALTH_SECRET`, and a new random 64-character value was
+stored only in `/opt/constructive-asmet/.env.prod.runtime` (mode `0600`); its
+value was not printed or committed. Compose validation passed and reported the
+mapped value length as 64. No unrelated services or orphan containers were
+removed.
+
+Using candidate backend image
+`sha256:9ae22d722411d8a76778c1996b00df678dbc0d7eddf396c0e73fe88fa2535fa6`,
+the pre-migration database revision was confirmed as `0083_core_vision_memory`;
+`alembic upgrade head` completed and `alembic current` reported
+`0084_reconcile_prod_schema (head)`. Compose then started the candidate backend
+and frontend images:
+
+- Backend container `f1191254cd6289c93442bfc318447b67ddb7bad58d00cf48ca468b85d07591e6`,
+  image `sha256:9ae22d722411d8a76778c1996b00df678dbc0d7eddf396c0e73fe88fa2535fa6`,
+  state `running`, health `healthy`.
+- Scout frontend container `939a0f59b8208d16b2be8f6ca732602494a3bd4002fbbcc26de4e3dfbddf88a0`,
+  image `sha256:b9315ac03001636740bfd19951dc45a7271cca83af6eb066d1fd488c3992cf39`,
+  state `running`.
+- Direct backend `/ready`: HTTP 200. Public `/scout/login` and `/scout/cabinet`
+  unauthenticated route checks: HTTP 200 each.
+
+The prior frontend container `82cb028b…` was replaced by Compose recreation and
+is no longer present; this is within the owner's explicitly accepted
+forward-only risk. Do not claim it can be restarted or rolled back. Backend and
+database rollback evidence remains the isolated rehearsal plus the fresh
+pre-deploy backup, not a production restore/cutback exercise.
+
+**Current state: deployed, not fully verified.** No authorized production
+Pioneer session was used. The mandatory remaining post-deploy smoke must verify
+slot-cookie login, Creator-only denial, and that `PROSPECT_SIGNAL` is not
+returned or rendered. Production QA evidence must be recorded separately; the
+staging tenant is not production evidence.

@@ -14,6 +14,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       JWT_SECRET: ${RUNTIME__BACKEND__JWT_SECRET}
+      OPS_HEALTH_SECRET: ${RUNTIME__BACKEND__OPS_HEALTH_SECRET}
     command:
       - uvicorn
       - app.main:app
