@@ -652,3 +652,53 @@ The restored pre-migration clone reported `0083_core_vision_memory` / 153 public
 All uniquely labeled rehearsal containers, volume, network and temporary mode-0600 env files were removed and absence verified; the original backup was retained. Production DB, containers, files and migration state were not changed. No application data or secrets were printed.
 
 Pioneer QA remains a blocker. The local `/api/customer/pioneer01/qa-accounts` implementation requires an authenticated Creator and attaches the PIONEER membership to that Creator's active workspace; it suppresses Telegram, but does not create an isolated tenant. No production QA user/session was created. A dedicated Creator-authorized QA session and an approved synthetic-only workspace (or a separate sandbox) are still required before the authorized Pioneer flow can be checked without exposing live opportunities. Therefore overall Release Gate remains **NO-GO / NOT DEPLOYED**.
+
+### Isolated Pioneer QA tenant and updated frontend candidate — 2026-11-27
+
+An isolated QA tenant was created in the existing local Compose project
+`scout-stage-e-20261126`, not in production. The staging backend reported
+`APP_ENV=staging`, `APP_MODE=DRY_RUN`, `PUBLICATION_MODE=DRY_RUN`,
+`HUNTER_OUTBOUND_DISABLED=true`, and Telegram send/connect/discovery/history/
+live-read flags disabled. No real source cycle, source read, payment, or outbound
+message was run.
+
+- Creator workspace: `1a63536f-e5d5-46ad-b403-f3733ace785f`.
+- Synthetic campaign: `4ae92fda-662e-4fda-bb3d-480cc832a71d`.
+- A Creator account and a PIONEER QA account were created in that workspace;
+  `qa-accounts` reported `telegram_suppressed=true`.
+- Two synthetic opportunities were seeded and marked as QA fixtures. The
+  trial fixture only sets `trial_ends_at` and `qa_synthetic_fixture`; it does
+  not claim that a real first scan completed.
+- The Pioneer-authenticated API returned role `PIONEER` and one visible
+  `ACTIVE_DEMAND`; the synthetic `PROSPECT_SIGNAL` was absent from the Pioneer
+  feed. Creator access listed the QA Pioneer in the isolated workspace.
+- Local candidate frontend image:
+  `sha256:b9315ac03001636740bfd19951dc45a7271cca83af6eb066d1fd488c3992cf39`.
+  Its BFF login returned HTTP 200 and three cookies (two `HttpOnly`). Using
+  those issued cookies against the isolated preview returned HTTP 200 for the
+  Pioneer overview and feed. The preview ran over local HTTP, so the secure
+  cookies were explicitly forwarded by the test client; automatic browser
+  cookie handling was not verified in this pass. The temporary preview
+  container was removed after the check; the existing staging services remain
+  running.
+
+This closes the **isolated synthetic QA tenant and API-filtering check only**;
+it is not production QA and does not authorize a production release. The
+overall gate remains **NO-GO / NOT DEPLOYED** for independently documented
+reasons:
+
+1. The recorded production DB revision is `0083_core_vision_memory`, while
+   the active production backend image contains migrations only through
+   `0082`; `0084` has not been applied in production.
+2. The clean-sibling restore was rehearsed, but switching the production
+   connection to that sibling and back was not exercised end-to-end.
+3. The verified source archive recorded above is commit
+   `e0fa876cf6717108898dfb2e74dacb19789521a9`. The current local branch is
+   `59a063a146c77a1bc62103f3ef343abd8f591fce`; the latest lime-removal UI
+   commits are not in the recorded archive. The newly built frontend image is
+   local and has not been transferred to production. Exact deployment
+   provenance for this candidate is therefore unconfirmed.
+4. No production migration, container switch, or production smoke test has
+   occurred. Use the isolated QA tenant only as the planned synthetic smoke
+   profile after a separately approved cutover; do not describe it as a
+   production session.
