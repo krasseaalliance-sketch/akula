@@ -121,7 +121,7 @@ test("Scout onboarding action uses the cyan accent with readable dark text", () 
 
 test("Scout removes lime accents from its shared surfaces and logo artwork", () => {
   const appStyles = [dashboardStyles, campaignLaunchStyles, cabinetDirectoryStyles, publicDashboardStyles, landingStyles, constructiveConceptStyles].join("\n");
-  assert.doesNotMatch(appStyles, /--(?:cb|lh|scout)-lime|#(?:b8ff00|d4ff4d|d9ff3f|8fca00|82b600|d2ff4d|c8f23a|d5ff3f|e6ff78|42f51b|d6ea72)|184,255,0/i);
+  assert.doesNotMatch(appStyles, /--(?:cb|lh|scout)-lime|#(?:b8ff00|d4ff4d|d9ff3f|8fca00|82b600|d2ff4d|c8f23a|d5ff3f|e6ff78|42f51b|d6ea72|111b0b|3b591f|f3f9e8|d4e5a7|54a500|f5faea|b8df78)|(?:184,255,0|66,245,27|84,165,0)/i);
   assert.match(landingStyles, /hue-rotate\(120deg\)/);
   assert.match(landingStyles, /img\[src\*="\/brand\/scout-"\].*hue-rotate\(120deg\)/);
 });
