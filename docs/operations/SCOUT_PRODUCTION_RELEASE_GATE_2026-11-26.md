@@ -702,3 +702,43 @@ reasons:
    occurred. Use the isolated QA tenant only as the planned synthetic smoke
    profile after a separately approved cutover; do not describe it as a
    production session.
+
+### Artifact delivery and rollback review — 2026-11-27
+
+The source archive and candidate images were delivered to
+`/opt/constructive-asmet/releases/artifacts/scout-29228ea` and re-verified
+read-only. The archive commit marker is
+`29228eaa0a2c18e0b83a192ba22f9c3d2a8829e7`; source archive SHA-256 is
+`c29cee072b496d6b97049ca5f2c40900b0413977727f53224bed2a840e4bbb79`.
+The frontend candidate image is
+`sha256:b9315ac03001636740bfd19951dc45a7271cca83af6eb066d1fd488c3992cf39`;
+the backend candidate image is
+`sha256:9ae22d722411d8a76778c1996b00df678dbc0d7eddf396c0e73fe88fa2535fa6`.
+The backend candidate contains revisions `0083` and `0084`, as previously
+verified. No running service was switched or restarted during artifact delivery.
+
+The isolated database rehearsal recorded above already exercised candidate
+backend readiness against a database restored from the backup and migrated in
+the private rehearsal network; `/ready` returned HTTP 200. The previous backend
+also returned HTTP 200 against a separate restored pre-migration sibling
+database. This proves isolated application connectivity/readiness, not a
+production connection-string change or production cutover.
+
+The active production backend remains on
+`sha256:91dd1de400474ade6c8430e09b198c89e150be847452488322c63dd61fca78a5`;
+the active Scout frontend remains container
+`82cb028b222da561f57d3863e2ff5d0469b83e5242a1690acc778e98701db2e8` on
+`sha256:b76fd58a26e951d18311a4f412c8c354a231dc8e73ccbf1850c89f2a9943506c`.
+Both were observed running after artifact delivery. The old frontend image is
+not available in the server image store, and `docker commit --pause=false` of
+the running container failed because parent content digest
+`sha256:c9c46f9ed78a2bbe97ecdebe50cf39cc1dda181a1127af87eb1fe843570a0ce1` is
+missing. Therefore `docker stop` followed by `docker start` is **not** a
+verified rollback procedure. Do not stop or remove that container until a
+separate rollback path is proven; no frontend rollback image was created.
+
+The overall production Release Gate remains **NO-GO**. Artifact delivery and
+the isolated database-readiness rehearsal do not prove a production connection
+switch, a recoverable frontend rollback, or an authorized production Pioneer
+smoke test. Production containers and database remain unchanged; no migration,
+traffic switch, or production QA session was run.
