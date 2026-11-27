@@ -611,6 +611,26 @@ The port check was corrected to compare published host bindings rather than trea
 
 The local versioned file `docker-compose.prod.override.yml` now also points build contexts at `./releases/scout-2026-11-27` (backend root and frontend subdirectory), so a source archive extracted there is the build input rather than the older root checkout. It retains the observed service image names and backend command, and references runtime-only environment values through service-scoped variable names; no values are committed.
 
-On the VPS, `/opt/constructive-asmet/.env.prod.runtime` was created with mode `0600` and `/opt/constructive-asmet/docker-compose.prod.override.yml` with mode `0644`. The runtime file starts from the existing protected Compose interpolation file and adds the five service-scoped live values used by the override; no secret values were emitted. The override SHA-256 is `22a2fab5eaf871c3453b194c39a3dd86e0bca667d797a40017bdfccd36db10d9`. With Compose `5.6.1`, both the required base-plus-override invocation and the Redis base-plus-remote-plus-override invocation validated all seven active services: images, effective environment, command/entrypoint, published ports, mounts, networks, restart policy, and user labels had zero differences against container inspection. The env-file interpolation round-trip also matched. No service was restarted and the database was not changed.
+On the VPS, `/opt/constructive-asmet/.env.prod.runtime` was created with mode `0600` and `/opt/constructive-asmet/docker-compose.prod.override.yml` with mode `0644`. The runtime file starts from the existing protected Compose interpolation file and adds the five service-scoped live values used by the override; no secret values were emitted. The committed local override SHA-256 is `22a2fab5eaf871c3453b194c39a3dd86e0bca667d797a40017bdfccd36db10d9`; the server copy has SHA-256 `ad79a1bb4bbd1075e81c29a1aada5c7f73bf32436a3f1179f4b7d6b397100481` because Windows `git archive` emitted CRLF line endings. With Compose `5.6.1`, both the required base-plus-override invocation and the Redis base-plus-remote-plus-override invocation validated all seven active services: images, effective environment, command/entrypoint, published ports, mounts, networks, restart policy, and user labels had zero differences against container inspection. The env-file interpolation round-trip also matched. No service was restarted and the database was not changed.
 
-The configuration/handoff sub-gate is now **GO**. The overall production release is **still NO-GO**: this pass did not run a production backup, migration, image build, container replacement, or Pioneer/APK smoke test, and the production Alembic/schema/rollback prerequisites and authorized Pioneer QA remain separate release checks. A code archive must be generated from the final committed branch, verified by its embedded Git archive commit ID and SHA-256, then extracted only into the new release path before any build. A successful `docker compose config` is not deployment or runtime proof.
+The configuration/handoff sub-gate is now **GO**. The committed source archive for `e0fa876cf6717108898dfb2e74dacb19789521a9` was verified by embedded Git archive commit ID and SHA-256 `27286d7a4cb7ad5dcd96bdc69fb60c110d0c40591b5be84ebfb4827c0e3bc5a2` (499 files), then extracted to `/opt/constructive-asmet/releases/scout-2026-11-27`. The upload archive was removed after verification. All configured build contexts now resolve to that release directory; no build was run.
+
+The overall production release is **still NO-GO**: this pass did not run a production backup, migration, image build, container replacement, or Pioneer/APK smoke test, and the production Alembic/schema/rollback prerequisites and authorized Pioneer QA remain separate release checks. After a separately approved release step, the verified command sequence is:
+
+```sh
+cd /opt/constructive-asmet
+umask 077
+mkdir -p /opt/constructive-asmet/backups
+backup_dir=$(mktemp -d /opt/constructive-asmet/backups/pre-scout.XXXXXX)
+chmod 700 "$backup_dir"
+backup="$backup_dir/database.dump"
+docker compose --project-name constructive-asmet-local --env-file .env.prod.runtime -f docker-compose.constructive-local.yml -f docker-compose.prod.override.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup"
+test -s "$backup"
+sha256sum "$backup"
+docker compose --project-name constructive-asmet-local --env-file .env.prod.runtime -f docker-compose.constructive-local.yml -f docker-compose.prod.override.yml exec -T db pg_restore --list < "$backup" > /dev/null
+docker compose --project-name constructive-asmet-local --env-file .env.prod.runtime -f docker-compose.constructive-local.yml -f docker-compose.prod.override.yml build backend scout-frontend
+docker compose --project-name constructive-asmet-local --env-file .env.prod.runtime -f docker-compose.constructive-local.yml -f docker-compose.prod.override.yml run --rm --no-deps backend alembic upgrade head
+docker compose --project-name constructive-asmet-local --env-file .env.prod.runtime -f docker-compose.constructive-local.yml -f docker-compose.prod.override.yml up -d --no-deps backend scout-frontend
+```
+
+Stop before migration if the backup is empty, its checksum/listing fails, the Alembic revision/schema check is not as expected, or any service plan differs. Rollback is by restoring the archive into a clean sibling database and switching the connection configuration; do **not** use in-place `pg_restore --clean`. Then perform the dedicated authenticated Pioneer web QA and APK/launcher smoke test. A successful `docker compose config` is not deployment or runtime proof.
