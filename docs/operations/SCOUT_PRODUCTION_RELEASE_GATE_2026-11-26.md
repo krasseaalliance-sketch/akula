@@ -884,3 +884,18 @@ QA workspace using an approved, scoped method, then verify the authenticated
 Pioneer feed and rendered UI in a separate QA browser context. Deploy the
 subtitle hotfix only as a separately tracked frontend change after confirming
 its build configuration and production image provenance.
+
+
+### Production frontend hotfix and synthetic Pioneer QA — 2026-11-27 (latest follow-up)
+
+**Current status: DEPLOYED — API QA verified; rendered-browser confirmation remains pending.** This section supersedes earlier notes that the hotfix had not yet been delivered, but it does not claim a completed browser DOM smoke.
+
+The local image `sha256:44e19b3f1787305739fc545f5d24272cf945f35261962bf5d9390a48c8132666` was transferred as `/opt/constructive-asmet/releases/artifacts/scout-29228ea/scout-frontend-hotfix-85382a8.tar`. Local and server SHA-256 matched: `6968cac382938064bad560f63f3e1683f44731c0099473e78f366db9744ae9d8`. `docker load` succeeded. Before replacing the Compose tag, the prior image was retained as `scout-frontend-rollback:before-85382a8` (`sha256:b9315ac03001636740bfd19951dc45a7271cca83af6eb066d1fd488c3992cf39`).
+
+Only the `scout-frontend` service was recreated with `docker compose ... up -d --no-deps --no-build scout-frontend` (exit 0); no `--remove-orphans` was used. New container ID: `4fa8c42524a1663d66aea45c267315e61c32e156989e0a66f1f1fe9f6044e2dd`, image `sha256:44e19b3f1787305739fc545f5d24272cf945f35261962bf5d9390a48c8132666`, state `running`. The prior container was replaced, but its image remains available under the rollback tag. Backend container/image remained `f1191254...` / `sha256:9ae22d...2535fa6`, running; no migration or database-wide deployment was performed. Public `/scout/login` and `/scout/cabinet` both returned HTTP 200. No matching error/fatal lines were found in the frontend container log tail (log content was not emitted).
+
+In the existing isolated QA workspace `77274c73-3d71-4669-8410-83a26c0c4521` / organization `e9a10f51-d15f-4bef-a769-034a5dc8023f`, a scoped check confirmed the existing Pioneer membership. The previously empty workspace received one DRAFT synthetic campaign (`12788375-fcee-4fe5-984e-5170b892cd33`) and exactly two marked synthetic opportunities: one `ACTIVE_DEMAND`, one `PROSPECT_SIGNAL`. They use no real source URLs and carry explicit synthetic evidence; no first-scan-completed marker, real-source read, outbound action, or payment was recorded. The existing synthetic Pioneer password was reset for the QA pass; the generated password was not saved or committed.
+
+Through the production BFF using a dedicated Pioneer slot session, login and overview returned HTTP 200; overview role was `PIONEER`. Three Secure slot cookies were issued, two HttpOnly. The opportunities endpoint returned HTTP 200 with exactly one visible `ACTIVE_DEMAND`; the synthetic `PROSPECT_SIGNAL` was absent. Both tested Creator-only endpoints returned HTTP 403. The production frontend static chunk `/app/.next/static/chunks/926-4ad8fe3699ac0efe.js` contains the neutral subtitle branch `Scout ищет подходящие заказы`. The QA organization name does not equal `scout`; the actual rendered DOM was not inspected because no separate isolated browser window was available and the existing user browser session was deliberately left untouched. Therefore the subtitle branch is present in the deployed bundle, but exact rendered UI text is not claimed as browser-verified.
+
+Production QA used only the identified synthetic workspace and records. Live source cycles, source reads, migrations, backend replacement, and outbound messages were not run. Release status must remain pending the isolated rendered-DOM check; do not mark `DEPLOYED & VERIFIED (GO)` until that check is completed.
