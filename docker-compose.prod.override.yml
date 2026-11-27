@@ -1,0 +1,51 @@
+name: constructive-asmet-local
+
+services:
+  frontend:
+    image: constructive-asmet-local-frontend
+    build:
+      context: ./releases/scout-2026-11-27/frontend
+      dockerfile: Dockerfile.constructive-local
+
+  backend:
+    image: constructive-asmet-local-backend
+    build:
+      context: ./releases/scout-2026-11-27
+      dockerfile: backend/Dockerfile
+    environment:
+      JWT_SECRET: ${RUNTIME__BACKEND__JWT_SECRET}
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    # The active backend has no host-published ports. Replace, don't merge,
+    # the base file's 127.0.0.1:8000 mapping.
+    ports: !override []
+
+  scout-frontend:
+    image: constructive-asmet-local-scout-frontend
+    build:
+      context: ./releases/scout-2026-11-27/frontend
+      dockerfile: Dockerfile
+    environment:
+      AUTH_PROXY_SECRET: ${RUNTIME__SCOUT_FRONTEND__AUTH_PROXY_SECRET}
+
+  asmet:
+    image: constructive-asmet-local-asmet
+    build:
+      context: ./releases/scout-2026-11-27
+      dockerfile: backend/Dockerfile
+    environment:
+      JWT_SECRET: ${RUNTIME__ASMET__JWT_SECRET}
+
+  scout-source-worker:
+    image: constructive-asmet-local-scout-source-worker
+    build:
+      context: ./releases/scout-2026-11-27
+      dockerfile: backend/Dockerfile
+    environment:
+      TELEGRAM_OPERATOR_NOTIFICATIONS_ENABLED: ${RUNTIME__SCOUT_SOURCE_WORKER__TELEGRAM_OPERATOR_NOTIFICATIONS_ENABLED}
+      TELEGRAM_REAL_CONNECT_ENABLED: ${RUNTIME__SCOUT_SOURCE_WORKER__TELEGRAM_REAL_CONNECT_ENABLED}
