@@ -824,3 +824,63 @@ Pioneer session was used. The mandatory remaining post-deploy smoke must verify
 slot-cookie login, Creator-only denial, and that `PROSPECT_SIGNAL` is not
 returned or rendered. Production QA evidence must be recorded separately; the
 staging tenant is not production evidence.
+
+### Production Pioneer QA partial result and workspace-label fix — 2026-11-27
+
+A synthetic production Creator workspace and QA Pioneer account were created
+through the public Scout BFF/API; no existing user session was used. Workspace
+ID: `77274c73-3d71-4669-8410-83a26c0c4521`; organization ID:
+`e9a10f51-d15f-4bef-a769-034a5dc8023f`; Pioneer user ID:
+`8a025f18-8f16-4917-9a95-dd40e986cdb8`. The QA account creation endpoint
+returned HTTP 201 with `telegram_suppressed=true`. Generated credentials were
+not printed or committed. They were generated only in the temporary QA
+process and were not retained for handoff; these accounts therefore cannot be
+reused with known credentials. Before another login session, an authorized
+Creator/admin must reset them or provision a replacement QA tenant through a
+secure credential handoff.
+
+Production BFF checks completed: Creator and Pioneer login each returned HTTP
+200. Pioneer was authenticated in the `pioneer01` slot; its cookies were
+`Secure`, scoped to `/scout`, and included two `HttpOnly` cookies plus the
+non-HttpOnly CSRF cookie. Pioneer overview returned HTTP 200 and role
+`PIONEER`. Creator-only `/api/customer/access` and
+`/api/customer/opportunity/signals` each returned HTTP 403 for Pioneer. The
+Creator access list showed the newly created synthetic Pioneer.
+
+The data-feed portion is **not verified**: this workspace has no synthetic
+campaign/opportunity fixture yet, so no claim is made that `ACTIVE_DEMAND` was
+rendered or `PROSPECT_SIGNAL` filtered in production. No real sources, scan,
+first-scan completion, payment, or outbound messages were used. A tightly
+scoped server command to seed QA-only records did not reach remote execution;
+SSH timed out during banner exchange. A later short read-only container check
+timed out the same way, while an earlier short state check succeeded. No
+inference about the overall SSH service is drawn from these intermittent
+results. The full authenticated browser DOM flow was also not exercised; these
+are BFF/API results only. Accordingly, the release remains
+**DEPLOYED — Pioneer feed/UI QA pending**, not
+`DEPLOYED & VERIFIED`.
+
+The screenshot’s generic workspace label is handled locally by commit
+`85382a8c6c05aec0823134a4fec7247326dd6d38`: workspace name `scout` (case and
+surrounding whitespace ignored) now produces the neutral subtitle
+“Scout ищет подходящие заказы”. The regression test passed in the local
+Scout UI target (49/49); the full frontend `npm test` passed 62/62 and
+`npm run typecheck` passed in this pass. A local Docker candidate was built as
+`scout-frontend-prod-hotfix:85382a8` with image ID
+`sha256:44e19b3f1787305739fc545f5d24272cf945f35261962bf5d9390a48c8132666`;
+it has **not** been delivered or switched in production. The last recorded
+production frontend candidate remains `sha256:b9315ac0…92cf39`; a fresh
+container digest check timed out at SSH banner exchange, so current runtime
+identity is not re-asserted here.
+
+No production container was changed in this QA pass. The production database
+was changed only by the requested synthetic account/workspace registration
+and its application audit records; no campaign or opportunity fixture was
+seeded. The QA workspace and accounts remain as synthetic production
+fixtures; no real customer data was accessed. Before marking the release
+verified, seed one clearly marked synthetic `ACTIVE_DEMAND` and one
+`PROSPECT_SIGNAL` in this exact
+QA workspace using an approved, scoped method, then verify the authenticated
+Pioneer feed and rendered UI in a separate QA browser context. Deploy the
+subtitle hotfix only as a separately tracked frontend change after confirming
+its build configuration and production image provenance.
