@@ -915,3 +915,35 @@ Only `scout-frontend` was recreated. Current container `a6105170981cd9f5d9b9fec1
 A fresh browser verification could not be completed: the in-app browser automation returned `GetCursorPos failed: Access denied (0x80070005)` on both state and tab selection. This is a UI-tool access failure, not evidence of a server or SSH failure. The temporary synthetic QA organization name and campaign status were restored to their pre-check values (`Scout QA Workspace c6a62dd3`, `DRAFT`); the QA password was rotated and a read-only follow-up found zero active QA sessions. The synthetic QA records remain; they were not changed. No source reading, live search, payment, or outbound action occurred.
 
 Required remaining gate: when browser control is available, log in only with the isolated QA Pioneer and visually confirm on this new image that the metric tile is cyan/neutral (no green cast), the neutral heading is rendered, only the synthetic `ACTIVE_DEMAND` is visible, `PROSPECT_SIGNAL` is absent, and the buttons remain cyan with `12px` corners. Until that post-fix rendered check passes, keep the release **DEPLOYED — visual QA pending**, not `DEPLOYED & VERIFIED (GO)`.
+
+### Production tile confirmation and Scout button styling follow-up — 2026-11-28
+
+The currently open production Scout cabinet was inspected read-only in the
+in-app browser. The `Новые сегодня` tile shows `0` and has computed background
+`rgb(11, 42, 62)`, border `rgb(29, 99, 129)`, and value text
+`rgb(96, 217, 255)`: the tile is visibly in the blue/cyan palette.
+
+The same live page does **not** pass the full button-style criterion. Its
+loaded production stylesheet `/_next/static/css/1b6a8d264d7e85ab.css` still
+contains the legacy `--cb-lime` / `#d4ff4d` hover rules. Computed button
+corner radii are `9px` for the launch and close actions and `0px` for the two
+secondary campaign actions. The lime hover declaration is present in the
+loaded stylesheet; the observed non-hover button background is cyan. This is
+direct evidence that the tile-only visual confirmation does not verify the
+whole button system.
+
+A local follow-up in `frontend/app/customer-dashboard.css` sets one
+`12px` radius for Scout cabinet buttons and forces a cyan hover/focus state for
+campaign actions. `frontend/tests/scout-home.test.mjs` adds a regression check.
+The focused test first failed against the old local CSS (49 passed, 1 failed),
+then passed after the change (50/50). Full frontend `npm test` passed (63/63),
+`npm run typecheck` exited 0, and `npm run build` exited 0 with 22 routes.
+The build emitted non-fatal existing Next image/React-hook warnings and an
+Autoprefixer warning. These local changes have **not** been deployed; no
+production container, database, or backend was changed in this check.
+
+**Current gate: DEPLOYED — tile visually confirmed; unified button styling
+pending deployment and browser verification. Do not mark
+`DEPLOYED & VERIFIED (GO)` yet.** The remaining check is to deploy the reviewed
+frontend change separately and verify the live buttons (12px radius and no
+lime hover/focus) before closing the visual gate.

@@ -133,6 +133,12 @@ test("Scout action buttons share one rounded-corner token", () => {
   assert.match(landingStyles, /--scout-control-radius:\s*12px/);
 });
 
+test("Scout cabinet buttons keep one radius and cyan campaign-action hover state", () => {
+  assert.match(dashboardStyles, /\.cabinet-shell:not\(\.constructive-app\)\s+button\s*\{[^}]*border-radius:\s*var\(--scout-control-radius,\s*12px\)\s*!important/);
+  assert.match(dashboardStyles, /\.scout-campaign-actions button:hover,[\s\S]*?button:focus-visible\s*\{(?=[^}]*border-color:\s*#65ddff\s*!important)(?=[^}]*background:\s*#65ddff\s*!important)[^}]*\}/);
+  assert.doesNotMatch(dashboardStyles, /\.scout-campaign-actions[^{]*\{[^}]*background:\s*(?:var\(--cb-lime\)|#d4ff4d)/i);
+});
+
 test("Scout onboarding keeps geography free-form", () => {
   assert.ok(scoutCabinet.includes("онлайн — Красноярск, офлайн — весь мир; возможен выезд"));
 });

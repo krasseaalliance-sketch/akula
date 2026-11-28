@@ -2197,3 +2197,15 @@
 .cabinet-section-payment .cabinet-wrap > :not(.cabinet-page-heading):not(.cabinet-message):not(#payment-panel),
 .cabinet-section-settings .cabinet-wrap > :not(.cabinet-page-heading):not(.cabinet-message):not(#settings-panel) { display: none !important; }
 .cabinet-section-campaigns .cabinet-wrap > :not(.cabinet-page-heading):not(.cabinet-message):not(.creator-approval-panel):not(#campaign-edit-panel):not(.scout-status-row):not(.scout-campaign-actions):not(.scout-metrics):not(#campaigns-panel):not(#new-campaign) { display: none !important; }
+
+/* Keep every Scout cabinet button on the same radius, even when host styles load later. */
+.cabinet-shell:not(.constructive-app) button {
+  border-radius: var(--scout-control-radius, 12px) !important;
+}
+
+.cabinet-shell:not(.constructive-app) .scout-campaign-actions button:hover,
+.cabinet-shell:not(.constructive-app) .scout-campaign-actions button:focus-visible {
+  border-color: #65ddff !important;
+  background: #65ddff !important;
+  color: #030507 !important;
+}
